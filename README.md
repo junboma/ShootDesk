@@ -3,11 +3,11 @@
 **让光影流动，让拍摄有序。**
 Light in motion. Work in harmony.
 
-v0.3.5 · 开发者：Musk · Go + SQLite · 飞牛 fnOS 原生应用
+v0.3.6 · 开发者：Musk · Go + SQLite · 飞牛 fnOS 原生应用
 
 面向摄影与视频团队的预约、排班和协作工作台。复用 NAS 保存作品，通过飞牛桌面或 App 管理业务，按需用飞书完成员工接单和回填。
 
-[应用介绍](docs/拍摄档期-应用介绍.md) · [安装与验收](docs/fnOS安装与CLI验收.md) · [本版代码复核](docs/Lumotion-Flow-0.3.5资源传输优化.md) · [版本记录](版本更新记录.md)
+[应用介绍](docs/拍摄档期-应用介绍.md) · [安装与验收](docs/fnOS安装与CLI验收.md) · [本版代码复核](docs/Lumotion-Flow-0.3.6持久化优化.md) · [版本记录](版本更新记录.md)
 
 ## 核心功能
 
@@ -23,7 +23,7 @@ v0.3.5 · 开发者：Musk · Go + SQLite · 飞牛 fnOS 原生应用
 
 ## 安装
 
-当前包：`lumotionflow-0.3.5-signed.fpk`，支持 x86_64。最低 fnOS 1.2.0401；手机目录选择和授权需飞牛 App 1.34.0 及以上。
+当前包：`lumotionflow-0.3.6-signed.fpk`，支持 x86_64。最低 fnOS 1.2.0401；手机目录选择和授权需飞牛 App 1.34.0 及以上。
 
 1. 在飞牛应用中心手动安装签名 FPK；安装完成后点击“启动”。
 2. 从飞牛桌面或 App 打开「拍摄档期」，由 NAS 管理员创建应用管理员账号。

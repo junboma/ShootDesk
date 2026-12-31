@@ -465,19 +465,20 @@ func (store *Store) changeTxMode(revision string, current bool, fn func(*State, 
 	return draft, nil
 }
 func persist(tx *sql.Tx, old, next State) error {
+	type storedPosition struct {
+		row      M
+		position int
+	}
 	for _, key := range collections {
-		previous := map[string]M{}
-		positions := map[string]int{}
+		previous := make(map[string]storedPosition, len(*old.collection(key)))
 		for pos, r := range *old.collection(key) {
-			positions[s(r, "id")] = pos
-			previous[s(r, "id")] = r
+			previous[s(r, "id")] = storedPosition{r, pos}
 		}
-		retained := map[string]bool{}
 		for pos, r := range *next.collection(key) {
 			id := s(r, "id")
-			retained[id] = true
 			before := previous[id]
-			if before != nil && positions[id] == pos && (reflect.DeepEqual(before, r) || jsonText(before) == jsonText(r)) {
+			delete(previous, id)
+			if before.row != nil && before.position == pos && (reflect.DeepEqual(before.row, r) || jsonText(before.row) == jsonText(r)) {
 				continue
 			}
 			if _, e := tx.Exec("INSERT INTO "+key+"(id,position,payload) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET position=excluded.position,payload=excluded.payload", id, pos, jsonText(r)); e != nil {
@@ -485,10 +486,8 @@ func persist(tx *sql.Tx, old, next State) error {
 			}
 		}
 		for id := range previous {
-			if !retained[id] {
-				if _, e := tx.Exec("DELETE FROM "+key+" WHERE id=?", id); e != nil {
-					return e
-				}
+			if _, e := tx.Exec("DELETE FROM "+key+" WHERE id=?", id); e != nil {
+				return e
 			}
 		}
 	}
