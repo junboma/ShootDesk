@@ -1,42 +1,18 @@
 [
   {
-    "stepTitle": "Lumotion Flow · 数据初始化",
+    "stepTitle": "欢迎使用 Lumotion Flow · 拍摄档期",
     "items": [
       {
         "type": "tips",
-        "helpText": "正常安装或升级请选择“保留当前数据”。若因旧数据库版本无法启动，可先在应用中心停止应用，再选择“清空 data 并重新初始化”。这会永久删除本应用 data 中的账号、预约、客户、凭据与档案附件；不保留旧目录、不删除 NAS 原片目录。"
-      },
-      {
-        "type": "select",
-        "field": "wizard_data_action",
-        "label": "应用数据处理",
-        "initValue": "keep",
-        "options": [
-          {
-            "label": "保留当前数据（默认）",
-            "value": "keep"
-          },
-          {
-            "label": "清空 data 并重新初始化",
-            "value": "reset"
-          }
-        ]
-      },
-      {
-        "type": "text",
-        "field": "wizard_data_confirm",
-        "label": "选择清空时，完整输入：清空应用数据",
-        "initValue": "",
-        "rules": [
-          {
-            "pattern": "^$|^清空应用数据$",
-            "message": "请完整输入“清空应用数据”，或保留为空。"
-          }
-        ]
+        "helpText": "让光影流动，让拍摄有序。面向摄影与视频团队的工作台，集中管理预约档期、人员排班、客户资料和拍摄业务。"
       },
       {
         "type": "tips",
-        "helpText": "确认清空只执行一次，避免保存配置或后续升级重复删除新数据。清空后仍使用原 data 文件夹。完成后在应用中心点击启动，再创建管理员；在“设置与备份”重新设置目录与飞书。"
+        "helpText": "支持套餐报价、收支统计、合同与交付跟进，以及照片、视频的整理与预览。可选接入飞书，让工作人员接收任务、确认接单并回填工作进度。"
+      },
+      {
+        "type": "tips",
+        "helpText": "使用客片管理前，请在“设置与备份 → 客片存储”选择并授权照片、视频目录。"
       }
     ]
   }

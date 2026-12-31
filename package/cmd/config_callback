@@ -8,5 +8,4 @@ if ! . "${TRIM_APPDEST:?}/setup.sh"; then
   exit 1
 fi
 
-reset_private_data_if_requested || exit 1
 exit 0

@@ -55,7 +55,6 @@ start_app() {
     return 1
   fi
 
-  private_data_ready || return 1
   prepare_runtime_permissions || return 1
   local pid
   pid="$(read_pid)" || pid=""
