@@ -62,7 +62,7 @@ func (a *App) mapsEndpoint(w http.ResponseWriter, r *http.Request, st State, u U
 		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		// Third-party map scripts run only in this dedicated document.
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' https://webapi.amap.com https://*.amap.com 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.amap.com https://*.autonavi.com; connect-src 'self' https://*.amap.com https://*.autonavi.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'")
-		serveAsset(w, filepath.Join(a.WWW, "map-picker.html"))
+		a.serveAsset(w, r, filepath.Join(a.WWW, "map-picker.html"))
 		return
 	}
 	path := strings.TrimPrefix(route, "/api/maps/_AMapService")

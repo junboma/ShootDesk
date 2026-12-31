@@ -24,6 +24,7 @@ type App struct {
 	Store         *Store
 	Images        Images
 	WWW           string
+	Assets        frontendAssetCache
 	DevUser       string
 	FileAPI       func(string, M) any
 	FileHTTP      *http.Client
@@ -100,7 +101,7 @@ func (a *App) private() http.Handler {
 			if r.Method != "GET" {
 				fail(405, "请求方法不支持")
 			}
-			a.serveFrontendAsset(w, route)
+			a.serveFrontendAsset(w, r, route)
 			return
 		}
 		if a.serveIndependentEndpoint(w, r, route) {
