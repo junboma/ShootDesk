@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createMaps} from '../package/app/www/maps.js';
+test('HTTP 环境没有 randomUUID 时，点击地图仍创建窗口并握手',t=>{
+ const saved=Object.fromEntries(['document','window','crypto','location'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ t.after(()=>{for(const [k,v] of Object.entries(saved)){if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k];}});
+ let click,receive,shown=0,init;
+ const address={value:'彩虹沙滩',addEventListener(){}},hidden={value:''},hint={},link={};
+ const frame={contentWindow:{postMessage(v){init=v;}}};
+ const dialog={querySelector(s){return s==='iframe'?frame:{addEventListener(){}};},addEventListener(){},showModal(){shown++;},remove(){},close(){}};
+ const root={querySelector(s){return {'[name=location]':address,'[name=locationPoint]':hidden,'[data-map-location-hint]':hint,'[data-map-navigation]':link,'[data-map-pick]':{addEventListener(_,f){click=f;}}}[s];}};
+ Object.defineProperty(globalThis,'crypto',{configurable:true,value:{getRandomValues(bytes){bytes.fill(37);return bytes;}}});
+ globalThis.location={origin:'http://nas.local'};
+ globalThis.window={addEventListener(_,fn){receive=fn;},removeEventListener(){}};
+ globalThis.document={querySelector(){return root;},createElement(){return dialog;},addEventListener(){},body:{append(){}}};
+ createMaps({getState:()=>({mapConfigured:true})}).bind();
+ assert.doesNotThrow(()=>click());assert.equal(shown,1);assert.equal(frame.src,'/app/shootdesk/api/maps/picker');
+ receive({origin:location.origin,source:frame.contentWindow,data:{type:'shootdesk-map-ready'}});
+ assert.equal(init.query,'彩虹沙滩');assert.match(init.token,/^[a-f0-9]{32}$/);
+});

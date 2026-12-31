@@ -1,0 +1,14 @@
+#!/bin/bash
+
+### This script is called after the user installs the application.
+
+if ! . "${TRIM_APPDEST:?}/setup.sh"; then
+  printf '%s\n' '无法加载应用安装/配置脚本 setup.sh，请重新下载经过校验的安装包。' >&2
+  if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then printf '%s\n' '无法加载应用安装/配置脚本 setup.sh，请重新下载经过校验的安装包。' > "$TRIM_TEMP_LOGFILE"; fi
+  exit 1
+fi
+
+prepare_runtime_permissions || exit 1
+# Match the 0.2.11 lifecycle: installation prepares files, while fnOS invokes
+# cmd/main in its own START context. Do not retain an INSTALL-context process.
+exit 0

@@ -1,0 +1,5 @@
+Vendored frontend dependency: @trimjs/web-app 0.7.0
+Source package: https://registry.npmjs.org/@trimjs/web-app/-/web-app-0.7.0.tgz
+Upstream: https://github.com/fygonas-labs/web-app
+File: www/fnos-sdk.js (unmodified dist/index.js)
+The published package does not declare a license. No license grant is implied by this notice.

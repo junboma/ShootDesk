@@ -1,0 +1,3 @@
+package/cmd/* text eol=lf
+package/app/*.sh text eol=lf
+scripts/*.sh text eol=lf

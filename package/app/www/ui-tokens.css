@@ -1,0 +1,8 @@
+/* Shared visual tokens. Business layouts own their own geometry. */
+:root{--bg:#f7f8fa;--paper:#fff;--ink:#243836;--muted:#84918e;--line:#e8eeeb;--green:#177e75;--mint:#eaf5f1;--shadow:0 6px 24px #24383605;font-family:Inter,"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
+:root{
+ --ui-control-height:38px;--ui-control-small:32px;--ui-control-font:13px;
+ --ui-radius:8px;--ui-radius-card:14px;--ui-space:8px;
+ --ui-font-caption:12px;--ui-font-body:14px;--ui-font-section:16px;
+ --ui-control-border:#dfe7e2;--ui-focus:#8cc8b9;--ui-danger:#b44f3b;
+}

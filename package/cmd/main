@@ -1,0 +1,105 @@
+#!/bin/bash
+set -u
+umask 077
+
+: "${TRIM_APPDEST:?Missing TRIM_APPDEST}"
+: "${TRIM_PKGVAR:?Missing TRIM_PKGVAR}"
+SERVER="${TRIM_APPDEST}/bin/shootdesk"
+PID_FILE="${TRIM_PKGVAR}/app.pid"
+READY_FILE="${TRIM_PKGVAR}/app.ready"
+LOG_FILE="${TRIM_PKGVAR}/app.log"
+SOCKET_PATH="${TRIM_APPDEST}/app.sock"
+
+failure() {
+  printf '%s\n' "$1" >&2
+  if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then printf '%s\n' "$1" > "$TRIM_TEMP_LOGFILE"; fi
+  return 1
+}
+process_matches() {
+  local pid="$1"
+  case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+  [ "$pid" -gt 1 ] && kill -0 "$pid" 2>/dev/null && [ -r "/proc/$pid/cmdline" ] || return 1
+  tr '\0' '\n' < "/proc/$pid/cmdline" | grep -Fxq -- "$SERVER"
+}
+read_pid() {
+  [ -r "$PID_FILE" ] || return 1
+  head -n 1 "$PID_FILE" | tr -d '[:space:]'
+}
+running() {
+  local pid
+  pid="$(read_pid)" || return 1
+  process_matches "$pid" && [ -S "$SOCKET_PATH" ] && [ -r "$READY_FILE" ] && [ "$(cat "$READY_FILE")" = "$pid" ]
+}
+# Compare only in memory. Never print or persist either credential.
+running_api_token_matches() {
+  local process_environment="$1" entry process_token=""
+  # A manual invocation without system credentials must not replace a working service.
+  [ -n "${TRIM_API_TOKEN:-}" ] || return 0
+  [ -r "$process_environment" ] || return 1
+  while IFS= read -r -d '' entry; do
+    case "$entry" in TRIM_API_TOKEN=*) process_token="${entry#TRIM_API_TOKEN=}"; break ;; esac
+  done < "$process_environment"
+  [ "$process_token" = "$TRIM_API_TOKEN" ]
+}
+start_app() {
+  if running; then
+    local current_pid
+    current_pid="$(read_pid)" || return 1
+    if running_api_token_matches "/proc/$current_pid/environ"; then return 0; fi
+    printf '%s\n' '检测到系统提供的应用 API 凭据已更新，正在重新启动应用进程。' >> "$LOG_FILE"
+    stop_app || return 1
+  fi
+  if ! . "${TRIM_APPDEST}/setup.sh"; then
+    failure "无法加载应用启动配置脚本 setup.sh，请使用重新构建并校验过的安装包。"
+    return 1
+  fi
+
+  prepare_runtime_permissions || return 1
+  local pid
+  pid="$(read_pid)" || pid=""
+  if process_matches "$pid"; then failure "应用进程存在但服务未就绪，请先停止应用并查看 app.log。"; return 1; fi
+  [ -x "$SERVER" ] || { failure "Go 服务程序不存在或不可执行，请重新安装应用。"; return 1; }
+  mkdir -p "$TRIM_PKGVAR/data" || { failure "无法创建应用数据目录，请检查权限和存储空间。"; return 1; }
+  rm -f "$READY_FILE" "$SOCKET_PATH" "$PID_FILE"
+  if [ -f "$LOG_FILE" ] && [ "$(wc -c < "$LOG_FILE")" -gt 2097152 ]; then mv -f "$LOG_FILE" "$LOG_FILE.1"; fi
+  TRIM_API_TOKEN="${TRIM_API_TOKEN:-}" DATA_DIR="$TRIM_PKGVAR/data" SOCKET_PATH="$SOCKET_PATH" READY_FILE="$READY_FILE" \
+    nohup "$SERVER" >> "$LOG_FILE" 2>&1 < /dev/null &
+  pid="$!"
+  printf '%s\n' "$pid" > "$PID_FILE"
+  local count=0
+  while [ "$count" -lt 15 ]; do
+    if running; then return 0; fi
+    # nohup may still be replacing itself with the server on the first poll.
+    # Liveness is enough while waiting; readiness and later signals still
+    # require the exact executable, socket and ready marker checks.
+    if ! kill -0 "$pid" 2>/dev/null; then break; fi
+    sleep 1
+    count=$((count + 1))
+  done
+  if process_matches "$pid"; then kill -TERM "$pid" 2>/dev/null || true; fi
+  rm -f "$PID_FILE" "$READY_FILE"
+  local startup_error
+  startup_error="$(tail -n 1 "$LOG_FILE" 2>/dev/null || true)"
+  case "$startup_error" in
+    *"应用启动失败: "*) failure "${startup_error#*应用启动失败: }。请检查应用日志 app.log；原有数据不会自动重置。" ;;
+    *) failure "摄影档期未能在 15 秒内就绪：请查看 app.log，检查应用用户对程序和数据目录的权限及剩余空间。原有数据不会自动重置。" ;;
+  esac
+}
+stop_app() {
+  local pid
+  pid="$(read_pid)" || pid=""
+  if process_matches "$pid"; then
+    kill -TERM "$pid" 2>/dev/null || true
+    local count=0
+    while process_matches "$pid" && [ "$count" -lt 10 ]; do sleep 1; count=$((count + 1)); done
+    if process_matches "$pid"; then kill -KILL "$pid" 2>/dev/null || true; fi
+    if process_matches "$pid"; then failure "无法停止应用进程，请检查运行权限。"; return 1; fi
+  fi
+  rm -f "$PID_FILE" "$READY_FILE" "$SOCKET_PATH"
+}
+case "${1:-}" in
+  start) start_app ;;
+  stop) stop_app ;;
+  status) if running; then exit 0; else exit 3; fi ;;
+  *) failure "不支持的运行命令：${1:-空}" ;;
+esac

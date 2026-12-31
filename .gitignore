@@ -1,0 +1,30 @@
+.tools/
+.context/
+.local/
+dist/
+*.fpk
+node_modules/
+
+# Generated executables, runtime data and private signing/configuration files.
+/package/app/bin/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+*.key
+*.pem
+*.crt
+*.csr
+*.p12
+*.pfx
+.env
+.env.*
+!.env.example
+__pycache__/
+
+# Local design references are separate from application source.
+/档期记手机小程序截图/
+/飞书机器人/
+/拍照姿势/

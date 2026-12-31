@@ -1,0 +1,11 @@
+#!/bin/bash
+
+### This script is called before the user installs the application.
+
+# The installation payload may still be in the staging directory here.
+# Validation also runs before service start, after setup.sh has been deployed.
+if [ -f "${TRIM_APPDEST:-}/setup.sh" ]; then
+  . "${TRIM_APPDEST}/setup.sh"
+
+fi
+exit 0

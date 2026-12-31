@@ -1,0 +1,213 @@
+/* Shared shell and component sizing follow the application window. */
+:root{--sidebar-width:clamp(200px,16vw,250px);--page-gutter:clamp(20px,2.4vw,44px);--layout-gap:clamp(14px,1.5vw,24px)}
+main{width:calc(100% - var(--sidebar-width));max-width:none;min-width:0;margin-left:var(--sidebar-width);padding-inline:var(--page-gutter)}
+.sidebar{width:var(--sidebar-width);padding:clamp(18px,2vw,30px) clamp(12px,1.4vw,22px);overflow-y:auto;overscroll-behavior:contain}
+.sidebar>.brand,.sidebar>.workspace,.sidebar>.profile{flex-shrink:0}.sidebar>.profile{margin-top:auto;display:grid;grid-template-columns:34px minmax(0,1fr) 28px 28px;gap:6px}.sidebar .profile>div{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sidebar .profile>.icon-button{width:28px;min-width:28px;padding:0}
+.sidebar nav{min-width:0}.sidebar .brand{font-size:clamp(18px,1.5vw,21px);letter-spacing:0}.brand>span:last-child{min-width:0}
+main>header{gap:16px}.header-right{gap:clamp(10px,1.4vw,20px)}
+.page-heading{gap:20px;flex-wrap:wrap;padding-block:clamp(24px,2.6vw,36px) 24px}
+.page-heading>div:first-child{min-width:0;flex:1 1 280px}.page-heading-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;max-width:100%}
+.page-heading h1{font-size:clamp(23px,2vw,30px);overflow-wrap:anywhere}.page-heading p{line-height:1.6}
+#content{width:100%;min-width:0;container-type:inline-size}.cards>*:not(dialog),.stats>*{min-width:0}
+
+.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.toolbar>*{max-width:100%}
+.toolbar>input,.toolbar>select{min-width:0}.filters input{max-width:100%}
+.table-wrap,.table-scroll,.board-scroll{min-width:0;max-width:100%;overscroll-behavior-x:contain}
+.table-wrap,.table-scroll{overflow-x:auto}footer{flex-wrap:wrap}
+#editor:not(.booking-simple):not(.booking-grouped){width:min(880px,calc(100vw - 40px))}
+#editor:not(.booking-simple):not(.booking-grouped):has(.picker-heading){width:min(1040px,calc(100vw - 48px))}
+
+/* Gallery cards: one information column and a stable two-column action area. */
+.gallery-albums{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--layout-gap);align-items:stretch}
+.gallery-album:only-child{max-width:560px;width:100%}
+.gallery-album{display:flex;flex-direction:column;padding:clamp(14px,1.3vw,22px);min-width:0}
+.gallery-album .gallery-mosaic-cover{flex:none;width:100%;aspect-ratio:4/3;border-radius:12px}
+.gallery-album-body{display:flex;flex:1;flex-direction:column;gap:10px;padding:16px 0}
+.gallery-album .card-top{margin:0;gap:8px;align-items:flex-start;justify-content:space-between}
+.gallery-album .card-top h3{margin:0;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.gallery-album-location{display:flex;align-items:flex-start;gap:7px;color:#667c74;font-size:12px;line-height:1.6;min-width:0}
+.gallery-album-location svg{width:16px;height:18px;flex-shrink:0}.gallery-album-location span{overflow-wrap:anywhere;min-width:0}
+.gallery-album .gallery-tags{margin:0;gap:6px}.gallery-album .gallery-album-info{margin:0;line-height:1.6;font-size:12px}
+.gallery-album .gallery-album-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.gallery-album-actions .button{width:100%;min-width:0;min-height:40px;padding:8px 6px;font-size:12px;white-space:normal;line-height:1.4}
+.gallery-album-actions>.button:only-child{grid-column:1/-1}
+.gallery-view-controls{padding:0;margin-block:20px;gap:14px}.gallery-view-actions{min-width:0}
+.gallery-toolbar{gap:12px}.gallery-toolbar input{min-width:min(220px,100%)}
+
+/* Folder thumbnails use the same authorized, cached media pipeline as photos. */
+.folder-item{border:1px solid #dde7e2;background:#fff;border-radius:14px;overflow:hidden;min-width:0;align-self:start}
+.folder-tile{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:0;gap:0;padding:0;border:0;border-radius:0;background:#fff;text-align:left;overflow:hidden}
+.folder-tile-cover{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:4/3;overflow:hidden;background:#edf3ef;font-size:inherit!important}
+.folder-tile-cover>svg{width:48px;height:48px;color:#78978a}.folder-tile-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .18s ease}
+.folder-tile-cover.has-cover img{opacity:1}.folder-tile-cover.has-cover>svg{visibility:hidden}.folder-tile-cover img.image-unavailable{display:none}
+.folder-tile-caption{display:flex;align-items:center;gap:8px;padding:13px 14px;font-size:14px!important;min-height:52px}
+.folder-tile-caption>svg{width:18px;height:18px;flex-shrink:0;color:#568574}.folder-tile-caption>strong{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.5}.folder-tile-caption>span{color:#84978d;font-size:21px}
+.folder-item>.gallery-entry-actions{margin:0;padding:0 14px 8px;gap:8px;border-top:1px solid #eff3f0}.folder-item .gallery-entry-actions button{min-height:40px}
+.picker-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));align-items:start;gap:18px}
+.picker-upload-toolbar{padding-inline:0}.picker-selection{gap:12px}.picker-selection>strong{flex:1 1 180px;line-height:1.5}
+
+
+@media (min-width:761px) and (max-width:1100px){
+ :root{--sidebar-width:88px;--page-gutter:24px}
+ .sidebar{padding:22px 10px;align-items:center}.sidebar .brand>span:last-child,.sidebar .workspace,.sidebar .nav-label,.sidebar .sidebar-note,.sidebar .profile{display:none}
+ .sidebar nav{width:100%;margin-top:24px;gap:8px}.sidebar nav button{position:relative;min-height:60px;padding:8px 4px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+ .sidebar nav .nav-text{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .sidebar nav .nav-short{display:block;width:auto;font-size:11px;line-height:1.4}.sidebar nav svg{width:22px;height:22px}
+ .page-heading-actions{justify-content:flex-start}.header-right>span:last-of-type{display:none}
+}
+@media (max-width:760px),(max-width:1024px) and (pointer:coarse){
+ :root{--layout-gap:14px;--page-gutter:14px}
+ main{width:100%;max-width:100%;margin-left:0;padding-inline:max(14px,env(safe-area-inset-left,0px)) max(14px,env(safe-area-inset-right,0px))}
+ .page-heading-actions{width:100%;justify-content:flex-start}.stats:not(.revenue-stats){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .gallery-albums{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gallery-album{padding:12px}.gallery-album-body{padding-block:12px;gap:8px}.gallery-album .card-top h3{font-size:15px}
+ .gallery-album-actions .button{min-height:44px}.gallery-toolbar input{flex-basis:100%}
+ .gallery-filter-row{gap:10px}.gallery-filter-options{gap:7px}.gallery-filter-chip{min-height:40px}
+ .picker-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.picker-grid .photo-tile img{height:auto;aspect-ratio:4/3}
+}
+@media (max-width:600px){
+ #editor:not(.booking-simple):not(.booking-grouped),#editor:not(.booking-simple):not(.booking-grouped):has(.picker-heading){width:100%;max-width:100%;max-height:100dvh}
+ .picker-footer{flex-wrap:wrap}.picker-footer>.button{flex:1 1 180px;min-width:0;min-height:44px}
+ .folder-tile-caption{padding:10px;font-size:13px!important;gap:6px}
+}
+@media (max-width:480px){.gallery-albums{grid-template-columns:minmax(0,1fr)}.gallery-album{padding:16px}.gallery-album .gallery-mosaic-cover{aspect-ratio:4/3}.gallery-album-actions .button{min-height:44px}}
+@media (min-width:761px) and (max-height:750px){.sidebar .workspace{display:none}.sidebar{padding-block:18px}.sidebar .nav-label{margin-block:20px 8px}.sidebar nav button{padding-block:10px}}
+@media (prefers-reduced-motion:reduce){.folder-tile-cover img{transition:none}}
+@media(pointer:coarse){.gallery-filter-chip{min-height:44px}.photo-tile label{min-height:44px}}
+
+/* Dashboard and ledger share the outer page edges instead of narrow wrappers. */
+#content>.workbench,#content>.ledger{width:100%;max-width:none;margin-inline:0}
+.workbench .work-task-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--layout-gap);align-items:stretch}
+.workbench .work-task,.workbench .work-task[data-work-task="confirm"]{display:flex;flex-direction:column;grid-column:auto;min-height:150px;padding:20px}
+.workbench .work-task>strong,.workbench .work-task[data-work-task="confirm"]>strong{margin:14px 0 12px;align-self:flex-start;font-size:30px}
+.workbench .work-task>small{margin-top:auto}.workbench .work-task[data-work-task="confirm"]>span>span{display:inline}
+.workbench .work-task-grid:has(>.work-task:only-child){grid-template-columns:minmax(0,560px)}
+.workbench .work-tools{gap:var(--layout-gap)}
+
+.ledger .ledger-title{margin-bottom:16px}.ledger .ledger-title h2{font-size:23px}
+.ledger .ledger-controls{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;margin-bottom:18px;align-items:start}
+.ledger .ledger-period{width:100%;min-width:0;margin:0;gap:8px}
+.ledger .ledger-period .revenue-period-controls{width:100%;max-width:none;min-width:0;margin:0;display:grid;grid-template-columns:auto minmax(140px,1fr);gap:7px 12px;align-items:center}
+.ledger .ledger-period .revenue-period-range{grid-column:1/-1}
+.ledger .ledger-period-arrow{margin:0;align-self:flex-start;width:42px;flex-basis:42px;height:42px}
+.ledger .ledger-period .revenue-period-picker .field>input{height:42px}
+.ledger .ledger-quick-actions{margin:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+.ledger .ledger-quick-actions button{min-width:0;min-height:42px;padding:8px 10px;white-space:normal;line-height:1.5}
+.ledger .ledger-hero{grid-template-columns:minmax(0,1fr) minmax(0,2fr);margin-bottom:20px}
+.ledger .ledger-hero-main{padding:24px 28px}
+.ledger .ledger-main-number{font-size:clamp(34px,3.2vw,48px);margin:14px 0 18px}
+.ledger .ledger-hero-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;border-left:1px solid #d7e5db}
+.ledger .ledger-hero-side>div{display:flex;flex-direction:column;gap:0;justify-content:flex-start;padding:24px 28px;min-width:0}
+.ledger .ledger-hero-side>div+div{border-top:0;border-left:1px solid #d7e5db}
+.ledger .ledger-hero-side>div>span{display:flex;align-items:center;min-height:36px}
+.ledger .ledger-hero-side strong{font-size:clamp(28px,2.5vw,38px);margin:14px 0 12px;line-height:1.25}
+.ledger .ledger-received-breakdown{margin-top:0;line-height:1.7}.ledger .ledger-received-help{margin-top:8px;align-self:flex-start}
+.ledger .ledger-projects>.ledger-empty{grid-column:1/-1;width:100%;margin:0;padding:28px 16px;border:1px dashed #dce6e1;border-radius:12px;background:#fff}
+.ledger .ledger-section-heading{margin-top:24px}.ledger .ledger-help{margin-block:20px}
+@container (max-width:1050px){
+ .workbench .work-task-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ledger .ledger-controls{grid-template-columns:minmax(0,1fr);gap:12px}
+ .ledger .ledger-quick-actions{width:100%}
+ .ledger .ledger-hero-main,.ledger .ledger-hero-side>div{padding:20px}
+}
+@container (max-width:720px){
+ .ledger .ledger-hero{grid-template-columns:minmax(0,1fr)}
+ .ledger .ledger-hero-side{border-left:0;border-top:1px solid #d7e5db}
+ .ledger .ledger-hero-main{padding:22px}.ledger .ledger-main-number{margin-block:12px 16px}
+ .ledger .ledger-hero-side>div{padding:18px 20px}
+ .workbench .work-tools{grid-template-columns:minmax(0,1fr)}
+}
+@container (max-width:480px){
+ .ledger .ledger-period .revenue-period-controls{grid-template-columns:minmax(0,1fr);gap:8px}
+ .ledger .ledger-period .segmented{justify-self:center}.ledger .ledger-period-arrow{align-self:center;width:36px;flex-basis:36px}
+ .ledger .ledger-hero-side>div{padding:16px}.ledger .ledger-hero-side strong{font-size:27px}
+ .workbench .work-task,.workbench .work-task[data-work-task="confirm"]{padding:15px;min-height:148px}
+}
+@container (max-width:340px){.workbench .work-task-grid{grid-template-columns:minmax(0,1fr)}}
+.work-tools .work-account{max-width:none}.work-tools .work-account .phone-workspace-label{margin-top:20px}
+
+/* Keep short Chinese titles and four-character calendar tags on one line. */
+@media(max-width:1024px){
+ #mobile-title{font-size:19px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .workbench .phone-workspace-menu strong,.phone-workspace-menu strong{display:block;font-size:13px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .phone-workspace-menu button>span:not(.phone-menu-icon):not([aria-hidden]){flex:1;min-width:0}
+ .phone-workspace-menu .phone-menu-icon,.phone-workspace-menu button>span[aria-hidden]{flex-shrink:0}
+ .phone-schedule .phone-day .calendar-shoot-tag{font-size:clamp(9px,2.45vw,10px);letter-spacing:-.25px;padding-inline:1px;white-space:nowrap;line-height:1.5}
+}
+@media(max-width:420px){.phone-schedule .phone-day{padding-inline:2px}}
+@media(max-width:360px){.phone-schedule .phone-day{padding-inline:0}.phone-schedule .phone-calendar{padding-inline:2px}}
+
+/* Album identity and actions use compact, independent rows. */
+.gallery-panel .gallery-album-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 0 18px}
+.gallery-album-heading{display:flex;align-items:center;gap:18px;min-width:0}
+.gallery-album-identity{min-width:0}.gallery-album-title{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.gallery-album-title h2{margin:0;font-size:20px;line-height:1.4;overflow-wrap:anywhere}
+.gallery-album-title .pill{white-space:nowrap;flex-shrink:0}
+.gallery-album-identity .gallery-meta{margin:6px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+.gallery-album-header .button{flex-shrink:0;min-height:42px;padding:9px 15px;white-space:nowrap}
+.gallery-panel .gallery-album-controls{display:flex;justify-content:space-between;align-items:center;gap:12px 24px;flex-wrap:wrap;padding:16px 0;border-block:1px solid var(--line)}
+.gallery-folder-actions,.gallery-selection-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.gallery-selection-actions{margin-left:auto}.gallery-album-controls .gallery-file-tools{gap:10px}
+.gallery-album-controls .button{min-height:44px;padding:10px 16px;font-size:13px;white-space:nowrap}
+.gallery-current-folder{display:flex;align-items:center;gap:8px;min-width:0;max-width:300px;margin-right:6px;color:var(--muted);font-size:13px}
+.gallery-current-folder svg{width:19px;height:19px;flex-shrink:0}.gallery-current-folder>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gallery-panel>.photo-grid{margin-top:20px;margin-bottom:0}
+/* Keep scheduling controls on one desktop row; the person picker stays bounded. */
+.staff-calendar>.phone-calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:nowrap;padding:18px 20px}
+.staff-calendar .phone-calendar-top{display:flex;align-items:center;gap:14px;flex:0 0 auto;min-width:0}
+.staff-calendar .phone-month-navigation{min-width:0}.staff-calendar .phone-month-navigation h2{white-space:nowrap}
+.staff-calendar .team-calendar-person{display:flex;align-items:center;justify-content:flex-end;flex:0 1 440px;gap:12px;min-width:0;margin:0}
+.staff-calendar .team-calendar-person select{flex:1 1 200px;width:auto;min-width:140px;max-width:280px;min-height:44px}
+.staff-calendar .team-calendar-person>.button{flex:0 0 auto;min-height:44px;white-space:nowrap}
+.person-work-roles{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:row;flex-wrap:wrap;gap:12px 22px;min-width:0}
+.person-work-roles legend{padding:0 6px;color:var(--ink)}.person-work-roles .staff-choice{display:flex;align-items:center;gap:8px;min-height:36px;margin:0}
+.person-work-roles input{width:18px;height:18px;accent-color:var(--green)}.person-work-roles>.hint{flex-basis:100%}
+@container(max-width:800px){
+ .gallery-album-controls .gallery-selection-actions{width:100%;margin-left:0;padding-top:12px;border-top:1px solid var(--line);justify-content:flex-end}
+ .staff-calendar>.phone-calendar-toolbar{flex-wrap:wrap;gap:12px}
+ .staff-calendar .team-calendar-person{flex:1 1 100%;justify-content:space-between}
+ .staff-calendar .team-calendar-person select{max-width:none}
+}
+@container(max-width:480px){
+ .gallery-panel .gallery-album-header{gap:12px;align-items:flex-start;flex-wrap:wrap;padding-bottom:14px}
+ .gallery-album-heading{align-items:flex-start;gap:12px;flex-wrap:wrap;flex:1 1 100%}
+ .gallery-album-identity{flex:1 1 100%}.gallery-album-title h2{font-size:19px}
+ .gallery-album-header .gallery-edit{margin-left:auto}
+ .gallery-folder-actions{width:100%}.gallery-current-folder{flex:1 1 100%;max-width:100%}
+ .gallery-folder-actions .gallery-file-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:1 1 100%}
+ .gallery-selection-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .gallery-selection-actions [data-gallery="show-photos"]{grid-column:1/-1}
+ .gallery-album-controls .button{padding-inline:10px}
+ .staff-calendar>.phone-calendar-toolbar{padding:14px;gap:12px}
+ .staff-calendar .phone-calendar-top{width:100%;justify-content:space-between;gap:8px}
+ .staff-calendar .team-calendar-person{gap:8px;flex-wrap:wrap}
+ .staff-calendar .team-calendar-person select{min-width:0;flex:1 1 150px}
+}
+/* Personnel views keep navigation close to the calendar, with a clear selected state. */
+main:has(.team-workspace)>.page-heading{padding-block:18px 14px}
+main:has(.team-workspace)>.page-heading h1{line-height:1.25}
+main:has(.team-workspace)>.page-heading p{margin-block:6px 0}
+.team-workspace{min-width:0}
+.team-workspace-header{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;margin:0 0 14px;min-width:0}
+.team-view-switch{display:inline-flex;gap:5px;padding:4px;border:1px solid #dce7e2;border-radius:12px;background:#edf3f0;flex-shrink:0}
+.team-view-switch button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:142px;padding:10px 16px;border:1px solid transparent;border-radius:8px;background:transparent;color:#526d63;font:inherit;font-size:14px;font-weight:600;line-height:1.4;cursor:pointer}
+.team-view-switch button svg{width:18px;height:18px;flex-shrink:0}
+.team-view-switch button:hover{background:#dfece5;color:#254e43}
+.team-view-switch button.active{background:#34786e;border-color:#34786e;color:#fff;box-shadow:0 2px 5px #244d3720}
+.team-view-switch button:focus-visible{outline:2px solid #23675c;outline-offset:3px}
+.team-view-hint{margin:0;color:#6c8076;font-size:12px;line-height:1.6;text-align:right}
+.team-workspace .staff-calendar{margin-top:0}
+.team-workspace .staff-calendar>.phone-calendar-toolbar{padding:14px 18px;gap:12px}
+.team-workspace .staff-calendar-help{padding:11px 18px;font-size:13px;line-height:1.6}
+.team-workspace .staff-calendar-help>span{display:inline;margin:0 0 0 12px;font-size:12px}
+@container(max-width:800px){
+ .team-workspace-header{flex-wrap:wrap;gap:9px;margin-bottom:12px}
+ .team-view-hint{text-align:left;flex-basis:100%}
+ .team-workspace .staff-calendar-help>span{display:block;margin:3px 0 0}
+}
+@container(max-width:480px){
+ .team-view-switch{width:100%;gap:4px}
+ .team-view-switch button{flex:1;min-width:0;padding:10px 8px;font-size:13px}
+ .team-workspace .staff-calendar>.phone-calendar-toolbar{padding:12px}
+ .team-workspace .staff-calendar-help{padding:10px 12px}
+}
