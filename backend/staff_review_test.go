@@ -150,27 +150,16 @@ func TestStaffReviewCreateDeduplicationAlwaysReconcilesLatestBody(t *testing.T) 
 	}
 }
 
-func TestStaffReviewLeaseSchemaMigrationPreservesExistingJobs(t *testing.T) {
+func TestFreshStaffDeliverySchemaHasLeaseDefaults(t *testing.T) {
 	f := staffFixture(t)
 	staffBind(t, f, "alice", "ou_alice")
-	var id string
-	must(f.store.db.QueryRow("SELECT id FROM app_staff_jobs LIMIT 1").Scan(&id))
-	for _, column := range []string{"delivery_token", "delivery_until"} {
-		_, err := f.store.db.Exec("ALTER TABLE app_staff_jobs DROP COLUMN " + column)
-		must(err)
-	}
-	tx, err := f.store.db.Begin()
-	must(err)
-	defer tx.Rollback()
-	must(migrateStaffDelivery(tx))
-	must(migrateStaffDelivery(tx))
-	must(tx.Commit())
-	var token string
+	var token, mode string
 	var until int64
-	must(f.store.db.QueryRow("SELECT delivery_token,delivery_until FROM app_staff_jobs WHERE id=?", id).Scan(&token, &until))
-	if token != "" || until != 0 {
-		t.Fatal("migration lost an existing job")
-	}
+	must(f.store.db.QueryRow("SELECT delivery_token,delivery_until FROM app_staff_jobs LIMIT 1").Scan(&token, &until))
+	must(f.store.db.QueryRow("SELECT auth_mode FROM app_staff_bindings WHERE member_id=?", f.ids["alice"]).Scan(&mode))
+	eq(t, token, "")
+	eq(t, until, int64(0))
+	eq(t, mode, "account")
 }
 
 func TestStaffReviewRestartIsExplicitAndResendDoesNotResetAcceptedTasks(t *testing.T) {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"fmt"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -74,7 +75,7 @@ func TestContractExpansionBoundAndBackupRoundTrip(t *testing.T) {
 }
 
 func TestContractSchemaLossRefusesReinitialization(t *testing.T) {
-	for _, version := range []string{"4"} {
+	for _, version := range []string{fmt.Sprint(currentSchema)} {
 		t.Run(version, func(t *testing.T) {
 			dir := t.TempDir()
 			store, err := openStore(dir)

@@ -19,7 +19,7 @@ const server=http.createServer((req,res)=>{
    let body='';req.on('data',chunk=>body+=chunk);req.on('end',()=>{identity=JSON.parse(body).username==='new-account'?'b':'a';res.end('{}');});return;
   }
   const who=identity;requests.push({route,who});
-  const data=route==='/api/state'?(who?snapshot(who):{error:'请登录'}):route==='/api/revenue'?{rows:[{name:who==='a'?'旧账号营业统计':'新账号营业统计',netCents:100,costCents:0}]}:route==='/api/revision'?{revision:who==='a'?1:2}:route==='/api/gallery-roots'?{paths:[],local:true}:route==='/api/staff'?{enabled:false,bindings:[],tasks:[],jobs:[],audit:[]}:{};
+  const data=route==='/api/state'?(who?snapshot(who):{error:'请登录'}):route==='/api/revenue'?{rows:[{name:who==='a'?'旧账号营业统计':'新账号营业统计',netCents:100,costCents:0}]}:route==='/api/revision'?{revision:who==='a'?1:2}:route==='/api/gallery-roots'?{paths:[],local:true}:route==='/api/staff'?{enabled:false,bindings:[],tasks:[],jobs:[],audit:[],requests:[],total:0}:route==='/api/notifications/jobs'?{jobs:[],total:0,offset:0,nextOffset:-1,status:new URL(req.url,'http://localhost').searchParams.get('status')||''}:{};
   const rule=rules.find(rule=>!rule.used&&rule.route===route&&rule.who===who);
   if(rule){rule.used=true;rule.release=()=>{res.setHeader('X-QA-Held',rule.id);res.statusCode=rule.status;if(rule.html){res.setHeader('Content-Type','text/html; charset=utf-8');res.end('<html>NAS login</html>');}else res.end(JSON.stringify(rule.status===200?data:{error:`旧请求错误 ${rule.status}`}));};rule.ready();return;}
   if(route==='/api/state'&&!who)res.statusCode=401;
@@ -172,6 +172,37 @@ try{
   await page.locator('#editor [name=name]').fill('后打开的人员草稿');await release(page,pending);
   assert.equal(await page.locator('#editor').evaluate(el=>el.open),true);assert.equal(await page.locator('#editor [name=name]').inputValue(),'后打开的人员草稿');
   await page.close();results.push({defaultAvailabilityRetryAndOwnership:true});
+ }
+ // Read-only windows opened after asynchronous work still belong to the
+ // editor which initiated them, even if no editor was initially open.
+ for(const kind of ['staff','notification-open','notification-filter']){
+  const page=await fresh();
+  if(kind!=='staff')await page.locator('.sidebar [data-nav=settings]').click();
+  if(kind==='notification-filter'){
+   await page.locator('[data-notification-jobs]').click();await page.locator('#dialog-title').filter({hasText:'通知记录'}).waitFor();
+  }
+  const delayed=arm(kind==='staff'?'/api/staff':'/api/notifications/jobs','a',200);
+  if(kind==='staff'){await page.locator('#account-menu').evaluate(el=>el.open=true);await page.locator('#account-menu [data-staff-center]').click();}
+  else if(kind==='notification-filter')await page.locator('#notification-status').evaluate(el=>{el.value='failed';el.dispatchEvent(new Event('change',{bubbles:true}));});
+  else await page.locator('[data-notification-jobs]').click();
+  await delayed.pending;
+  await page.evaluate(()=>document.querySelector('#editor').close());
+  await page.locator('.sidebar [data-nav=team]').click();await page.locator('#primary-action').click();await page.locator('#editor [name=name]').fill('后来打开的人员草稿');
+  await release(page,delayed);
+  assert.equal(await page.locator('#editor [name=name]').inputValue(),'后来打开的人员草稿',kind);
+  assert.equal(await page.locator('#editor').evaluate(el=>el.open),true);await page.close();results.push({lateReadWindow:kind});
+ }
+ for(const mode of ['logout','new-editor']){
+  const page=await fresh(),data=snapshot('a');data.packages=[{id:'p',name:'待生成套餐',published:true,billing:'package',priceCents:10000,durationMinutes:60,includedPhotos:1}];
+  await page.route('**/api/state',route=>route.fulfill({contentType:'application/json',body:JSON.stringify(data)}));await page.locator('#refresh').click();await frames(page);
+  await page.evaluate(()=>Object.defineProperty(document.fonts,'ready',{configurable:true,value:new Promise(resolve=>window.__finishPosters=resolve)}));
+  await page.locator('.sidebar [data-nav=packages]').click();await page.locator('[data-export-package=p]').click();
+  if(mode==='logout')await logout(page);
+  else {await page.locator('.sidebar [data-nav=team]').click();await page.locator('#primary-action').click();await page.locator('#editor [name=name]').fill('保留人员草稿');}
+  await page.evaluate(()=>window.__finishPosters());await frames(page);
+  if(mode==='logout'){assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(await page.locator('.auth-screen').isVisible(),true);}
+  else assert.equal(await page.locator('#editor [name=name]').inputValue(),'保留人员草稿');
+  await page.close();results.push({latePoster:mode});
  }
  // Browser downloads must never turn HTTP error JSON into a .json backup.
  for(const mode of ['error','html','success','switch']){

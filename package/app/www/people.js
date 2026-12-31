@@ -1,6 +1,6 @@
 export const workRoleNames={photographer:'摄影师',makeup:'化妆师',assistant:'助理'};
 export const accessRoleNames={admin:'管理员',coordinator:'接待 / 统筹',member:'普通成员'};
-export function workRoles(person){if(person?.mergedInto)return [];return Object.keys(workRoleNames).filter(role=>Array.isArray(person?.workRoles)?person.workRoles.includes(role):person?.role===role);}
+export function workRoles(person){if(person?.mergedInto||!Array.isArray(person?.workRoles))return [];return Object.keys(workRoleNames).filter(role=>person.workRoles.includes(role));}
 export const worksAs=(person,role)=>workRoles(person).includes(role);
 export const canManage=person=>['admin','coordinator'].includes(person?.role);
 export const canShoot=person=>canManage(person)||worksAs(person,'photographer');

@@ -14,17 +14,9 @@ func memberWorkRoles(m M) []string {
 	if s(m, "mergedInto") != "" {
 		return roles
 	}
-	if raw, ok := m["workRoles"]; ok {
-		for _, role := range workRoleOrder {
-			if contains(raw, role) {
-				roles = append(roles, role)
-			}
-		}
-	} else {
-		for _, role := range workRoleOrder {
-			if s(m, "role") == role {
-				roles = append(roles, role)
-			}
+	for _, role := range workRoleOrder {
+		if contains(m["workRoles"], role) {
+			roles = append(roles, role)
 		}
 	}
 	return roles
@@ -38,15 +30,12 @@ func memberWorks(m M, role string) bool {
 	return false
 }
 func userWorks(u User, role string) bool {
-	if u.WorkRoles != nil {
-		for _, r := range u.WorkRoles {
-			if r == role {
-				return true
-			}
+	for _, r := range u.WorkRoles {
+		if r == role {
+			return true
 		}
-		return false
 	}
-	return u.Role == role
+	return false
 }
 func canOperateBookings(u User) bool { return manages(u) || userWorks(u, "photographer") }
 func memberFinancial(m M) bool {

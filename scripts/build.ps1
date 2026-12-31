@@ -23,11 +23,6 @@ try {
 # Notices enumerate the full module graph, including modules not extracted by compilation.
 Invoke-StudioGo -GoArguments @('mod','download','all')
 Invoke-StudioGo -GoArguments @('run','./cmd/packtool','--notices',(Join-Path $StudioPackage 'app/THIRD_PARTY_NOTICES.txt'))
-# Only retired generated package inputs are removed; application data is elsewhere.
-foreach ($StudioRetiredInput in @('app/bin/shootdesk','app/bin/feishu-probe','app/FEISHU_THIRD_PARTY_NOTICES.txt')) {
-    $StudioRetiredPath=Join-Path $StudioPackage $StudioRetiredInput
-    if (Test-Path -LiteralPath $StudioRetiredPath) { Remove-Item -LiteralPath $StudioRetiredPath -Force }
-}
 $StudioUtf8 = [Text.UTF8Encoding]::new($false)
 $StudioShellScripts = @((Get-ChildItem -LiteralPath (Join-Path $StudioPackage 'cmd') -File)) + @((Get-ChildItem -LiteralPath (Join-Path $StudioPackage 'app') -Filter '*.sh' -File -Recurse))
 foreach ($StudioScript in $StudioShellScripts) {

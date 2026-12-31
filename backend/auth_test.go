@@ -146,7 +146,7 @@ func TestAccountCookieProtectionAndLastAdmin(t *testing.T) {
 		t.Fatal("unsafe cookie", c)
 	}
 	// Retired catalog handler cannot log in or bootstrap an account.
-	f.f.status(f.f.at(f.f.public.URL+prefix+"/api/auth/setup", "admin", "POST", M{}, nil), 410)
+	f.f.status(f.f.at(f.f.server.URL+"/not-an-app"+"/api/auth/setup", "admin", "POST", M{}, nil), 404)
 }
 
 func TestFirstAccountRaceAndNASBootstrap(t *testing.T) {

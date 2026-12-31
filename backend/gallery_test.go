@@ -220,7 +220,7 @@ func TestGallerySelectionMetadataAndRename(t *testing.T) {
 		t.Fatal("selection lost after rename")
 	}
 	st.Media[0]["ownerId"] = "administration"
-	roundtrip := validateBackup(M{"application": "lumotionflow", "schema": 4, "dailyIncome": []any{}, "contracts": []any{}, "contractTemplates": []any{}, "contractExports": []any{}, "revision": 0, "members": []any{}, "customers": []any{}, "bookings": []any{}, "media": []any{st.Media[0]}, "packages": []any{}, "payments": []any{}, "shares": []any{}, "settings": M{}})
+	roundtrip := validateBackup(M{"application": "lumotionflow", "schema": currentSchema, "staffWorkflows": []any{}, "dailyIncome": []any{}, "contracts": []any{}, "contractTemplates": []any{}, "contractExports": []any{}, "revision": 0, "members": []any{}, "customers": []any{}, "bookings": []any{}, "media": []any{st.Media[0]}, "packages": []any{}, "payments": []any{}, "settings": M{}})
 	if arr(roundtrip.Media[0]["files"])[0] != "two.png" {
 		t.Fatal("backup lost selection")
 	}

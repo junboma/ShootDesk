@@ -34,8 +34,6 @@ python3 - "$build_stage/package" <<'PY'
 from pathlib import Path
 import sys
 root = Path(sys.argv[1])
-# Remove only the retired generated executable from this isolated build stage.
-root.joinpath("app/bin/shootdesk").unlink(missing_ok=True)
 for file in root.rglob('*'):
     if file.is_symlink():
         raise SystemExit('Symlink not allowed in package: ' + str(file))

@@ -6,10 +6,12 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/url"
 	"os"
@@ -31,6 +33,39 @@ type Store struct {
 	galleryRecoveryErr error // protected by writes; blocks gallery mutations only
 }
 
+// Check the small, fixed SQLite header before opening an existing file through
+// a writable driver connection. Keep normal SQLite crash recovery available for
+// current databases: a query-only connection cannot roll back a hot journal.
+func checkStoredDatabaseHeader(file string) error {
+	info, err := os.Lstat(file)
+	if os.IsNotExist(err) {
+		return nil // A fresh install creates its database below.
+	}
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return errors.New("业务数据库必须为普通文件，不能为链接或目录")
+	}
+	f, err := os.Open(file)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	current, err := f.Stat()
+	if err != nil || !os.SameFile(info, current) {
+		return errors.New("业务数据库文件已变化，请检查私有数据目录")
+	}
+	var header [100]byte
+	if _, err := io.ReadFull(f, header[:]); err != nil || string(header[:16]) != "SQLite format 3\x00" {
+		return errors.New("数据库格式不正确或初始化不完整，拒绝自动重置")
+	}
+	if binary.BigEndian.Uint32(header[60:64]) != currentSchema || binary.BigEndian.Uint32(header[68:72]) != databaseApplicationID {
+		return errors.New("数据库标识或版本不受支持，请使用当前版本的独立数据目录")
+	}
+	return nil
+}
+
 func openStore(dir string) (store *Store, err error) {
 	defer func() {
 		if v := recover(); v != nil {
@@ -48,6 +83,9 @@ func openStore(dir string) (store *Store, err error) {
 	// Initialize only an empty directory. Refuse foreign or incomplete databases.
 	absolute, e := filepath.Abs(file)
 	if e != nil {
+		return nil, e
+	}
+	if e = checkStoredDatabaseHeader(absolute); e != nil {
 		return nil, e
 	}
 	uriPath := filepath.ToSlash(absolute)
@@ -71,14 +109,6 @@ func openStore(dir string) (store *Store, err error) {
 		}
 	}()
 	db.SetMaxOpenConns(1)
-	for _, q := range []string{"PRAGMA busy_timeout=5000", "PRAGMA foreign_keys=ON", "PRAGMA journal_mode=DELETE", "PRAGMA synchronous=FULL"} {
-		if _, err = db.Exec(q); err != nil {
-			return nil, err
-		}
-	}
-	if err = os.Chmod(file, 0600); err != nil {
-		return nil, err
-	}
 	var integrity string
 	if err = db.QueryRow("PRAGMA quick_check").Scan(&integrity); err != nil {
 		return nil, err
@@ -90,14 +120,14 @@ func openStore(dir string) (store *Store, err error) {
 	if err = db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return nil, err
 	}
-	if version != 0 && version != 4 {
+	if version != 0 && version != currentSchema {
 		return nil, errors.New("数据库版本不受支持，请使用 拍摄档期 当前格式")
 	}
 	var applicationID int
 	if err = db.QueryRow("PRAGMA application_id").Scan(&applicationID); err != nil {
 		return nil, err
 	}
-	if version != 0 && applicationID != 0x5344534b {
+	if version != 0 && applicationID != databaseApplicationID {
 		return nil, errors.New("数据库不属于 拍摄档期，请使用独立数据目录")
 	}
 
@@ -108,8 +138,8 @@ func openStore(dir string) (store *Store, err error) {
 	if version == 0 && existingTables != 0 {
 		return nil, errors.New("发现未识别的数据库结构，拒绝覆盖")
 	}
-	if version >= 1 {
-		for _, key := range []string{"members", "customers", "bookings", "media", "packages", "shares", "payments", "studio_meta", "booking_staff"} {
+	if version != 0 {
+		for _, key := range []string{"members", "customers", "bookings", "media", "packages", "payments", "studio_meta", "booking_staff"} {
 			var count int
 			if err = db.QueryRow("SELECT count(*) FROM sqlite_master WHERE type='table' AND name=?", key).Scan(&count); err != nil {
 				return nil, err
@@ -126,7 +156,7 @@ func openStore(dir string) (store *Store, err error) {
 	if version != 0 && contractTables != 3 {
 		return nil, errors.New("数据库缺少合同业务表，拒绝自动重建；请检查数据库或恢复完整备份")
 	}
-	if version >= 3 {
+	if version != 0 {
 		var count int
 		if err = db.QueryRow("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='dailyIncome'").Scan(&count); err != nil {
 			return nil, err
@@ -134,6 +164,16 @@ func openStore(dir string) (store *Store, err error) {
 		if count != 1 {
 			return nil, errors.New("数据库缺少打野收入表，拒绝自动重建")
 		}
+	}
+	// Persistent journal and filesystem permissions change only after identity,
+	// integrity and required business tables have passed the read checks above.
+	for _, q := range []string{"PRAGMA busy_timeout=5000", "PRAGMA foreign_keys=ON", "PRAGMA journal_mode=DELETE", "PRAGMA synchronous=FULL"} {
+		if _, err = db.Exec(q); err != nil {
+			return nil, err
+		}
+	}
+	if err = os.Chmod(file, 0600); err != nil {
+		return nil, err
 	}
 	tx, e := db.Begin()
 	if e != nil {
@@ -161,7 +201,6 @@ func openStore(dir string) (store *Store, err error) {
 		`CREATE INDEX IF NOT EXISTS bookings_customer_owner ON bookings(customer_id,photographer_id)`,
 		`CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY, position INTEGER NOT NULL, payload TEXT NOT NULL CHECK(json_valid(payload)), booking_id TEXT GENERATED ALWAYS AS (nullif(json_extract(payload,'$.bookingId'),'')) STORED REFERENCES bookings(id) DEFERRABLE INITIALLY DEFERRED, CHECK(id=json_extract(payload,'$.id')))`,
 		`CREATE TABLE IF NOT EXISTS packages(id TEXT PRIMARY KEY, position INTEGER NOT NULL, payload TEXT NOT NULL CHECK(json_valid(payload)), CHECK(id=json_extract(payload,'$.id')))`,
-		`CREATE TABLE IF NOT EXISTS shares(id TEXT PRIMARY KEY, position INTEGER NOT NULL, payload TEXT NOT NULL CHECK(json_valid(payload)), token TEXT GENERATED ALWAYS AS (json_extract(payload,'$.token')) STORED NOT NULL UNIQUE, CHECK(id=json_extract(payload,'$.id')))`,
 		`CREATE TABLE IF NOT EXISTS payments(id TEXT PRIMARY KEY, position INTEGER NOT NULL, payload TEXT NOT NULL CHECK(json_valid(payload)), booking_id TEXT GENERATED ALWAYS AS (json_extract(payload,'$.bookingId')) STORED NOT NULL REFERENCES bookings(id) DEFERRABLE INITIALLY DEFERRED, photographer_id TEXT GENERATED ALWAYS AS (json_extract(payload,'$.photographerId')) STORED NOT NULL REFERENCES members(id) DEFERRABLE INITIALLY DEFERRED, occurred_on TEXT GENERATED ALWAYS AS (json_extract(payload,'$.date')) STORED NOT NULL, amount_cents INTEGER GENERATED ALWAYS AS (json_extract(payload,'$.amountCents')) STORED NOT NULL CHECK(amount_cents>0), CHECK(id=json_extract(payload,'$.id')))`,
 		`CREATE INDEX IF NOT EXISTS payments_reporting ON payments(photographer_id,occurred_on)`,
 		`CREATE INDEX IF NOT EXISTS payments_booking ON payments(booking_id)`,
@@ -180,9 +219,6 @@ func openStore(dir string) (store *Store, err error) {
 		if _, err = tx.Exec(q); err != nil {
 			return nil, err
 		}
-	}
-	if err = migrateStaffDelivery(tx); err != nil {
-		return nil, err
 	}
 	var exists int
 	if err = tx.QueryRow("SELECT count(*) FROM studio_meta").Scan(&exists); err != nil {
@@ -211,13 +247,10 @@ func openStore(dir string) (store *Store, err error) {
 			return nil, err
 		}
 	}
-	if err = retirePackageSharing(tx); err != nil {
+	if _, err = tx.Exec(fmt.Sprintf("PRAGMA application_id=%d", databaseApplicationID)); err != nil {
 		return nil, err
 	}
-	if _, err = tx.Exec("PRAGMA application_id=1396986699"); err != nil {
-		return nil, err
-	}
-	if _, err = tx.Exec("PRAGMA user_version=4"); err != nil {
+	if _, err = tx.Exec(fmt.Sprintf("PRAGMA user_version=%d", currentSchema)); err != nil {
 		return nil, err
 	}
 	if err = tx.Commit(); err != nil {
@@ -791,9 +824,6 @@ func (a *App) restoreBusiness(st *State, u User, b M) string {
 	}
 	must(writeAtomic(filepath.Join(a.Store.dir, name), raw))
 	a.Images.restoreChecked(targetFiles)
-	for _, share := range restored.Shares {
-		share["revoked"] = true
-	}
 	*st = restored
 	return warning
 }

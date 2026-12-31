@@ -26,13 +26,13 @@ func TestPerformanceVisibilityRetainsRoleAndRelationshipRules(t *testing.T) {
 		{"admin", []string{"own", "linked", "hidden"}, []string{"sample", "own", "linked", "hidden", "dangling"}},
 	} {
 		t.Run(tc.role, func(t *testing.T) {
-			out := visibleState(st, User{Role: tc.role, MemberID: "p"})
+			out := visibleState(st, User{Role: tc.role, WorkRoles: []string{tc.role}, MemberID: "p"})
 			eq(t, ids(out["customers"]), tc.customers)
 			eq(t, ids(out["media"]), tc.media)
 		})
 	}
 	st.Bookings[0]["photographerId"] = "other"
-	out := visibleState(st, User{Role: "photographer", MemberID: "p"})
+	out := visibleState(st, User{Role: "photographer", WorkRoles: []string{"photographer"}, MemberID: "p"})
 	eq(t, ids(out["customers"]), []string{"own"})
 	eq(t, ids(out["media"]), []string{"sample", "own"})
 }

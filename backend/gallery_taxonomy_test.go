@@ -58,7 +58,7 @@ func TestGalleryTaxonomyUpdatesAndPersists(t *testing.T) {
 	if !contains(st.Settings["galleryTags"], "Unused") {
 		t.Fatal("settings update lost unused term")
 	}
-	restored := validateBackup(M{"application": "lumotionflow", "schema": 4, "dailyIncome": []any{}, "contracts": []any{}, "contractTemplates": []any{}, "contractExports": []any{}, "revision": 0, "members": []any{}, "customers": []any{}, "bookings": []any{}, "media": []any{}, "packages": []any{}, "payments": []any{}, "shares": []any{}, "settings": st.Settings})
+	restored := validateBackup(M{"application": "lumotionflow", "schema": currentSchema, "staffWorkflows": []any{}, "dailyIncome": []any{}, "contracts": []any{}, "contractTemplates": []any{}, "contractExports": []any{}, "revision": 0, "members": []any{}, "customers": []any{}, "bookings": []any{}, "media": []any{}, "packages": []any{}, "payments": []any{}, "settings": st.Settings})
 	if !contains(restored.Settings["galleryTags"], "Unused") {
 		t.Fatal("backup lost taxonomy")
 	}
@@ -77,5 +77,5 @@ func TestGalleryTaxonomyAuthorizationAndValidation(t *testing.T) {
 		t.Fatal("failed edit changed revision")
 	}
 	f.status(f.req("admin", "gallery-taxonomy", "POST", M{"kind": "category", "action": "create", "name": "Other"}, map[string]string{"If-Match": "0"}), 409)
-	f.status(f.at(f.public.URL+prefix+"/api/gallery-taxonomy", "admin", "POST", payload, nil), 410)
+	f.status(f.at(f.server.URL+"/not-an-app"+"/api/gallery-taxonomy", "admin", "POST", payload, nil), 404)
 }

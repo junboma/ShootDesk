@@ -29,7 +29,7 @@ test('项目账本含跨期已收，流水按收款日期，打野只计最终�
 });
 
 test('摄影师仅统计本人，协作人员即使收到额外字段也不显示财务',()=>{
- const photographer={...state,user:{role:'photographer',memberId:'p'}};
+ const photographer={...state,user:{role:'member',workRoles:['photographer'],memberId:'p'}};
  const model=ledgerModel(photographer,'2026-12-01','2026-12-31');
  assert.equal(model.total.project,46000);assert.equal(model.total.count,2);
  assert.ok(!model.projects.some(row=>row.id==='other'));

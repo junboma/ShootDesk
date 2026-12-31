@@ -123,11 +123,11 @@ func saveFeishuAppConfig(u User, tx *sql.Tx, payload M) {
 	if previousTenant != "" && previousTenant != cfg.TenantKey {
 		staffReset(tx)
 	}
+	if cfg == before {
+		return // An unchanged save must not write credentials or restart a live connection.
+	}
 	_, err := tx.Exec("INSERT INTO app_integration_secrets(name,value) VALUES('feishu_app',?) ON CONFLICT(name) DO UPDATE SET value=excluded.value", jsonText(cfg))
 	must(err)
-	if cfg == before {
-		return // Normalize obsolete stored fields without invalidating a live connection.
-	}
 	advanceFeishuAppConfigRevision(tx)
 }
 

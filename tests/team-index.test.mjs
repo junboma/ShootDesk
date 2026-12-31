@@ -8,7 +8,7 @@ function fixture(t){
  const freeRoot={addEventListener(type,fn){freeEvents[type]=fn;},querySelector(selector){return selector==='[data-free-calendar]'?freeCalendar:selector==='[data-free-editor]'?freeEditor:null;}};
  globalThis.document={addEventListener(type,fn){events[type]=fn;},querySelectorAll:()=>[],querySelector:selector=>selector==='#team-free-dates'?freeRoot:null};
  t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;});
- const members=['p','q'].map(id=>({id,name:id,role:'photographer',active:true,availability:{mode:'dates',weekly:{},overrides:[]}}));
+ const members=['p','q'].map(id=>({id,name:id,role:'member',workRoles:['photographer'],active:true,availability:{mode:'dates',weekly:{},overrides:[]}}));
  let state={members,user:{memberId:'viewer'},bookings:[]},visits=0;
  const setBookings=rows=>{state={...state,bookings:new Proxy(rows,{get(target,key,receiver){if(typeof key==='string'&&/^\d+$/.test(key))visits++;return Reflect.get(target,key,receiver);}})};};
  let manage=false;

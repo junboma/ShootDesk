@@ -9,7 +9,7 @@ test('点击日历收入先打开只读详情，展示原记录及明确的追�
  t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;});
  const row={id:'saved',date:'2026-12-28',location:'<海边>',ownerId:'p',amountCents:12000,wechatCents:12000,alipayCents:0,events:[{createdAt:'2026-12-28T12:00:00Z',action:'total',wechatCents:12000,alipayCents:0}]};
  let args,writes=0;const esc=text=>String(text).replaceAll('<','&lt;');
- createDailyIncome({getState:()=>({user:{role:'photographer',memberId:'p'},dailyIncome:[row]}),today:()=>'2026-12-28',openEditor:(...values)=>{args=values;},api:()=>{writes++;},esc,money:n=>'¥'+(n/100).toFixed(2),name:()=> '摄影师'});
+ createDailyIncome({getState:()=>({user:{role:'member',workRoles:['photographer'],memberId:'p'},dailyIncome:[row]}),today:()=>'2026-12-28',openEditor:(...values)=>{args=values;},api:()=>{writes++;},esc,money:n=>'¥'+(n/100).toFixed(2),name:()=> '摄影师'});
  handlers.click({target:{closest:()=>({dataset:{incomeView:'saved'}})}});
  assert.equal(args[0],'摄影打野 · 收入详情');assert.equal(args[2],null);assert.equal(args[4],true);
  assert.ok(args[1].includes('¥120.00'));assert.ok(args[1].includes('&lt;海边>'));assert.ok(args[1].includes('data-income-add="saved"'));assert.ok(args[1].includes('data-income-adjust="saved"'));assert.ok(!args[1].includes('<input'));assert.equal(writes,0);
@@ -27,7 +27,7 @@ test('选择地点或日期保留金额草稿，未编辑时才带入对应记�
  t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;});
  const rows=[{id:'a',date:'2026-12-23',location:'海边',ownerId:'p',amountCents:15000,wechatCents:12000,alipayCents:3000,updatedAt:'a',events:[]},{id:'b',date:'2026-12-23',location:'公园',ownerId:'p',amountCents:45000,wechatCents:40000,alipayCents:5000,updatedAt:'b',events:[]}];
  let save;const writes=[];
- const income=createDailyIncome({openEditor:(title,html,callback)=>{save=callback;},api:async(...args)=>writes.push(args),getState:()=>({user:{role:'photographer',memberId:'p'},dailyIncome:rows}),today:()=>'2026-12-23',esc:String,money:n=>'¥'+n/100,name:()=> '摄影师',render(){}});
+ const income=createDailyIncome({openEditor:(title,html,callback)=>{save=callback;},api:async(...args)=>writes.push(args),getState:()=>({user:{role:'member',workRoles:['photographer'],memberId:'p'},dailyIncome:rows}),today:()=>'2026-12-23',esc:String,money:n=>'¥'+n/100,name:()=> '摄影师',render(){}});
  income.edit(rows[0]);assert.equal(fields.wechatAmount.value,'120.00');assert.equal(fields.alipayAmount.value,'30.00');
  fields.location.value='公园';fields.location.listeners.change();assert.equal(fields.wechatAmount.value,'400.00');assert.equal(fields.alipayAmount.value,'50.00');
  modeButtons[1].onclick();fields.wechatAmount.value='321';listeners.input({target:fields.wechatAmount});
@@ -108,7 +108,7 @@ test('报价下快捷收款只在明确点选后提交本次实收，金额保�
 import { workspaceTasks, continuationOptions, workspaceHTML, taskListHTML } from '../package/app/www/workflow.js';
 
 const base = { id:'b', kind:'shoot', title:'写真', status:'confirmed', start:'2026-12-26T10:00', end:'2026-12-26T11:00', editable:true, pricing:{mode:'custom',totalCents:69900}, deliveryStatus:'retouching' };
-const state = (bookings, payments = [], role='admin') => ({user:{role,name:'测试'},bookings,payments});
+const state = (bookings, payments = [], role='admin') => ({user:{role,workRoles:role==='photographer'?['photographer']:[],name:'测试'},bookings,payments});
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const context = {esc,name:()=> '摄影师',customer:()=>({name:'客户'}),money:n=>'¥'+(n/100).toFixed(2),manager:false};
 

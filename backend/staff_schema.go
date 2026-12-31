@@ -1,12 +1,10 @@
 package main
 
-import "database/sql"
-
 // Business records participate in normal snapshots/backups. Transport records
 // and bindings are private runtime data and are invalidated on restore.
 var staffSchema = []string{
 	`CREATE TABLE IF NOT EXISTS staffWorkflows(id TEXT PRIMARY KEY,position INTEGER NOT NULL,payload TEXT NOT NULL CHECK(json_valid(payload)),CHECK(id=json_extract(payload,'$.id')))`,
-	`CREATE TABLE IF NOT EXISTS app_staff_bindings(member_id TEXT PRIMARY KEY,app_id TEXT NOT NULL,tenant TEXT NOT NULL,open_id TEXT NOT NULL,generation TEXT NOT NULL,UNIQUE(app_id,tenant,open_id))`,
+	`CREATE TABLE IF NOT EXISTS app_staff_bindings(member_id TEXT PRIMARY KEY,app_id TEXT NOT NULL,tenant TEXT NOT NULL,open_id TEXT NOT NULL,generation TEXT NOT NULL,auth_mode TEXT NOT NULL DEFAULT 'account',UNIQUE(app_id,tenant,open_id))`,
 	`CREATE TABLE IF NOT EXISTS app_staff_codes(hash TEXT PRIMARY KEY,member_id TEXT NOT NULL,expires INTEGER NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS app_staff_inbox(id TEXT PRIMARY KEY,app_revision TEXT NOT NULL,tenant TEXT NOT NULL,open_id TEXT NOT NULL,message_id TEXT NOT NULL,kind TEXT NOT NULL,body TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',error TEXT NOT NULL DEFAULT '',created_at INTEGER NOT NULL)`,
 	`CREATE INDEX IF NOT EXISTS app_staff_inbox_pending ON app_staff_inbox(status,created_at,id)`,
@@ -21,33 +19,9 @@ var staffSchema = []string{
 	`CREATE INDEX IF NOT EXISTS app_staff_external_poll ON app_staff_external(kind,status,polled_at)`,
 	`CREATE TABLE IF NOT EXISTS app_staff_actions(id TEXT PRIMARY KEY,member_id TEXT NOT NULL,generation TEXT NOT NULL,app_revision TEXT NOT NULL,command TEXT NOT NULL,job_id TEXT NOT NULL,expires INTEGER NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS app_staff_action_receipts(id TEXT PRIMARY KEY,member_id TEXT NOT NULL,generation TEXT NOT NULL,app_revision TEXT NOT NULL,message_id TEXT NOT NULL,expires INTEGER NOT NULL)`,
-	`CREATE TABLE IF NOT EXISTS app_staff_jobs(id TEXT PRIMARY KEY,logical_key TEXT NOT NULL UNIQUE,member_id TEXT NOT NULL,generation TEXT NOT NULL,app_revision TEXT NOT NULL,body TEXT NOT NULL,message_id TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',attempts INTEGER NOT NULL DEFAULT 0,next_at INTEGER NOT NULL DEFAULT 0,error TEXT NOT NULL DEFAULT '',updated_at INTEGER NOT NULL)`,
+	`CREATE TABLE IF NOT EXISTS app_staff_jobs(id TEXT PRIMARY KEY,logical_key TEXT NOT NULL UNIQUE,member_id TEXT NOT NULL,generation TEXT NOT NULL,app_revision TEXT NOT NULL,body TEXT NOT NULL,message_id TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',attempts INTEGER NOT NULL DEFAULT 0,next_at INTEGER NOT NULL DEFAULT 0,error TEXT NOT NULL DEFAULT '',updated_at INTEGER NOT NULL,delivery_token TEXT NOT NULL DEFAULT '',delivery_until INTEGER NOT NULL DEFAULT 0)`,
 	`CREATE INDEX IF NOT EXISTS app_staff_jobs_due ON app_staff_jobs(status,next_at)`,
 	`CREATE TABLE IF NOT EXISTS app_staff_limits(identity TEXT PRIMARY KEY,window INTEGER NOT NULL,count INTEGER NOT NULL)`,
-}
-
-func migrateStaffDelivery(tx *sql.Tx) error {
-	var identityColumn int
-	if err := tx.QueryRow("SELECT count(*) FROM pragma_table_info('app_staff_bindings') WHERE name='auth_mode'").Scan(&identityColumn); err != nil {
-		return err
-	}
-	if identityColumn == 0 {
-		if _, err := tx.Exec("ALTER TABLE app_staff_bindings ADD COLUMN auth_mode TEXT NOT NULL DEFAULT 'account'"); err != nil {
-			return err
-		}
-	}
-	for _, column := range []struct{ name, definition string }{{"delivery_token", "TEXT NOT NULL DEFAULT ''"}, {"delivery_until", "INTEGER NOT NULL DEFAULT 0"}} {
-		var count int
-		if err := tx.QueryRow("SELECT count(*) FROM pragma_table_info('app_staff_jobs') WHERE name=?", column.name).Scan(&count); err != nil {
-			return err
-		}
-		if count == 0 {
-			if _, err := tx.Exec("ALTER TABLE app_staff_jobs ADD COLUMN " + column.name + " " + column.definition); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
 }
 
 func staffBusinessInput(r M) M {

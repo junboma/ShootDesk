@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -232,6 +233,17 @@ func (a *App) private() http.Handler {
 			// Reject unauthorized destinations before reading network data. The
 			// transaction repeats these checks after receiving the private staging file.
 			a.validateGalleryWrite(st, u, payload)
+			// Reject unsupported or mismatched content before consuming the body
+			// into private storage. The final write validates again in its transaction.
+			typ := photoMIME(s(payload, "name"))
+			if typ == "" {
+				fail(400, "仅支持内容与扩展名相符的 JPG、PNG、WebP、GIF 图片")
+			}
+			body := bufio.NewReaderSize(r.Body, 512)
+			head, _ := body.Peek(512)
+			if http.DetectContentType(head) != typ {
+				fail(400, "仅支持内容与扩展名相符的 JPG、PNG、WebP、GIF 图片")
+			}
 			// Receive network data before opening a business write transaction.
 			stagingDir := filepath.Join(a.Store.dir, "upload-staging")
 			if e = os.MkdirAll(stagingDir, 0700); e != nil {
@@ -242,7 +254,7 @@ func (a *App) private() http.Handler {
 				fail(500, "无法暂存上传文件，请检查应用存储空间")
 			}
 			defer func() { upload.Close(); os.Remove(upload.Name()) }()
-			if _, e = io.Copy(upload, r.Body); e != nil {
+			if _, e = io.Copy(upload, body); e != nil {
 				fail(400, "上传中断或存储空间不足，请检查后重试")
 			}
 			if _, e = upload.Seek(0, 0); e != nil {
@@ -330,7 +342,7 @@ func (a *App) mutate(st *State, u User, route, method string, b M) string {
 		}
 	}
 	staff := !canOperateBookings(u)
-	if staff && (group == "customers" || group == "media" || group == "shares") {
+	if staff && (group == "customers" || group == "media") {
 		fail(403, "当前角色仅可查看分配的任务与公共展示内容")
 	}
 	if group == "media" || strings.HasPrefix(group, "gallery-") {
@@ -456,8 +468,6 @@ func (a *App) mutate(st *State, u User, route, method string, b M) string {
 			st.Packages = without(st.Packages, rid)
 			return ""
 		}
-	case "shares":
-		fail(410, "套餐分享链接已停用，请导出套餐图片或复制飞书文档链接")
 	case "members":
 		if method == "POST" && rid == "merge" && s(b, "action") == "merge" {
 			if a.Store.fileTx == nil {

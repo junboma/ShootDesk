@@ -44,7 +44,7 @@ func TestMediaHTTPDoesNotReadUnrelatedCollections(t *testing.T) {
 		st.Packages = []M{{"id": "offer", "published": true, "cover": ref}}
 	})
 	must(err)
-	for _, table := range []string{"staffWorkflows", "dailyIncome", "payments", "contracts", "contractTemplates", "contractExports", "shares"} {
+	for _, table := range []string{"staffWorkflows", "dailyIncome", "payments", "contracts", "contractTemplates", "contractExports"} {
 		_, err = f.store.db.Exec("DROP TABLE " + table)
 		must(err)
 	}
@@ -83,7 +83,7 @@ func TestGalleryRootHTTPNeedsOnlyIdentityAndSettings(t *testing.T) {
 	root := t.TempDir()
 	_, err := f.store.change(fmt.Sprint(f.snapshot().Revision), func(st *State) { st.Settings["galleryRoot"] = root })
 	must(err)
-	for _, table := range []string{"payments", "booking_staff", "bookings", "media", "customers", "packages", "staffWorkflows", "dailyIncome", "contracts", "contractTemplates", "contractExports", "shares"} {
+	for _, table := range []string{"payments", "booking_staff", "bookings", "media", "customers", "packages", "staffWorkflows", "dailyIncome", "contracts", "contractTemplates", "contractExports"} {
 		_, err = f.store.db.Exec("DROP TABLE " + table)
 		must(err)
 	}
@@ -190,7 +190,7 @@ func TestMediaSnapshotLoadsOnlyTargetAndRequiredRelationships(t *testing.T) {
 	must(err)
 	eq(t, len(st.Customers), 1)
 	eq(t, st.Bookings, []M{{"photographerId": f.ids["alice"], "customerId": "client"}})
-	if !customerAccess(st, User{Role: "photographer", MemberID: f.ids["alice"]}, st.Customers[0]) || customerAccess(st, User{Role: "photographer", MemberID: f.ids["bob"]}, st.Customers[0]) {
+	if !customerAccess(st, User{Role: "photographer", WorkRoles: []string{"photographer"}, MemberID: f.ids["alice"]}, st.Customers[0]) || customerAccess(st, User{Role: "photographer", WorkRoles: []string{"photographer"}, MemberID: f.ids["bob"]}, st.Customers[0]) {
 		t.Fatal("targeted customer relationships changed business access")
 	}
 	st, err = f.store.mediaSnapshot(mediaRead{kind: "package-images", id: "target"})

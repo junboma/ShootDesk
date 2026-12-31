@@ -11,9 +11,8 @@ import (
 func (a *App) serveIndependentEndpoint(w http.ResponseWriter, r *http.Request, route string) bool {
 	auth := strings.HasPrefix(route, "/api/auth/")
 	maps := strings.HasPrefix(route, "/api/maps/")
-	retiredFeishu := route == "/api/feishu-app/status" || route == "/api/feishu-app/test"
 	staffSettings := r.Method == "GET" && route == "/api/staff" && r.URL.Query().Get("kind") == "settings"
-	if !auth && !maps && !staffSettings && !retiredFeishu && !(r.Method == "GET" && (route == "/api/revision" || route == "/api/gallery-roots" || route == "/api/notifications/jobs" || strings.HasPrefix(route, "/api/weather/"))) {
+	if !auth && !maps && !staffSettings && !(r.Method == "GET" && (route == "/api/revision" || route == "/api/gallery-roots" || route == "/api/notifications/jobs" || strings.HasPrefix(route, "/api/weather/"))) {
 		return false
 	}
 	var st State
@@ -46,9 +45,6 @@ func (a *App) serveIndependentEndpoint(w http.ResponseWriter, r *http.Request, r
 		}
 	case route == "/api/notifications/jobs":
 		send(w, 200, a.notificationJobs(u, r.URL.Query()))
-	case retiredFeishu:
-		requireAdmin(u)
-		fail(410, "测试卡片功能已移除，请刷新页面，在飞书功能与管理中启用正式协作")
 	default:
 		a.weatherEndpoint(w, r, route)
 	}

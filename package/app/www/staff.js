@@ -1,19 +1,26 @@
 import {staffIntegrationsHTML,staffSyncConfigHTML} from './staff-integrations.js';
 import {createAuthorizationState} from './fnos-authorization.js';
-export function createStaff({api,getState,openEditor,field,input,select,textarea,esc,reload,toast,manager,admin}) {
- let view=null,waiting=false,jobOffset=0,jobStatus='';
+import {dialogSession} from './dialog-session.js';
+import {workRoles} from './people.js';
+export function createStaff({api,getState,openEditor,field,input,select,textarea,esc,reload,toast,manager,admin,editor}) {
+ let view=null,waiting=false,jobOffset=0,jobStatus='',centerLoad=0;
+ const captureEditor=()=>{const active=dialogSession(),owner=editor?.token();return ()=>active()&&(!editor||editor.token()===owner&&(!owner||editor.isCurrent(owner)));};
  const person=id=>getState().members.find(m=>m.id===id);
  const name=id=>person(id)?.name||'人员已失效';
  const label=status=>({pending:'待处理',sending:'发送中',draft:'草稿',approved:'已通过',rejected:'已驳回',withdrawn:'已撤回',confirmed:'已确认',cancelled:'已取消',completed:'已拍摄',sent:'已发送',failed:'失败',connected:'已连接',disabled:'未启用',connecting:'连接中',reconnecting:'重连中'}[status]||status||'等待启动');
  const members=()=>getState().members.filter(m=>m.active&&!m.mergedInto);
- const roles=m=>m.workRoles||(['photographer','makeup','assistant'].includes(m.role)?[m.role]:[]);
+ const roles=workRoles;
  const managers=()=>members().filter(m=>['admin','coordinator'].includes(m.role));
  const summary=b=>`${esc(b.title)} · ${esc((b.start||'').replace('T',' '))}—${esc((b.end||'').replace('T',' '))}`;
  const options=rows=>[['','请选择'],...rows.map(m=>[m.id,m.name])];
  const call=async payload=>{const r=await api('staff','POST',payload);return r.staff||{};};
  async function center(offset=0,section=''){
+  const active=captureEditor(),request=++centerLoad;
   await reload(true);
-  view=await api('staff?offset='+offset+'&jobOffset='+jobOffset+'&jobStatus='+encodeURIComponent(jobStatus));
+  if(!active()||request!==centerLoad)return;
+  const result=await api('staff?offset='+offset+'&jobOffset='+jobOffset+'&jobStatus='+encodeURIComponent(jobStatus));
+  if(!active()||request!==centerLoad)return;
+  view=result;
   const bookings=getState().bookings.filter(b=>b.editable||b.assigned);
   openEditor('工作人员协作中心',`<section><h3>飞书绑定与运行</h3><p>正式协作：${view.enabled?'已启用':'未启用'} · ${esc(label(view.runtime?.status))} · 本人${view.bound?'已绑定':'未绑定'}</p><p class="hint">${esc(view.runtime?.message||'')}。接单反馈以保存后的卡片结果为准。</p><div class="card-actions">${!view.bound?'<button type="button" class="button" data-staff="binding-code">生成本人绑定码</button>':'<button type="button" class="button" data-staff="unbind">解除本人绑定</button>'}${admin()?`<button type="button" class="button" data-staff="service">${view.enabled?'停止正式协作':'启用正式协作'}</button>`:''}<button type="button" class="button" data-staff="refresh">刷新</button></div>${manager()&&view.unbound?.length?`<p class="banner info">尚未绑定：${view.unbound.map(m=>esc(m.name)).join('、')}。这些人员不会收到个人任务卡，请线下联系或先完成本人绑定。</p>`:''}</section><hr><div class="card-actions">${manager()||roles(getState().user).includes('photographer')?'<button type="button" class="button primary" data-staff="new">新建预约申请</button>':''}<button type="button" class="button" data-staff="query">查询档期</button></div><h3>预约申请 · 共 ${view.total} 项</h3>${view.requests.map(r=>`<article class="banner info"><strong>${summary(r.booking)}</strong><p>${esc(label(r.status))} · 申请人 ${esc(name(r.ownerId))} · 审批人 ${esc(name(r.approverId))}</p>${r.reason?`<p>原因：${esc(r.reason)}</p>`:''}<div class="card-actions">${r.status==='draft'&&r.ownerId===getState().user.memberId?`<button class="button" type="button" data-staff="request-submit" data-id="${esc(r.id)}">确认摘要并提交</button>`:''}${r.status==='pending'&&r.approverId===getState().user.memberId&&manager()?`<button class="button" type="button" data-staff="request-approve" data-id="${esc(r.id)}">确认预约</button><button class="button" type="button" data-staff="request-deny" data-id="${esc(r.id)}">驳回</button>`:''}${r.status==='pending'&&r.ownerId===getState().user.memberId?`<button class="button" type="button" data-staff="request-withdraw" data-id="${esc(r.id)}">撤回</button>`:''}${['rejected','withdrawn'].includes(r.status)&&r.ownerId===getState().user.memberId?`<button class="button" type="button" data-staff="request-edit" data-id="${esc(r.id)}">调整后重新申请</button>`:''}${r.status==='pending'&&admin()?`<button class="button" type="button" data-staff="transfer" data-id="${esc(r.id)}">转交审批</button>`:''}</div></article>`).join('')||'<p class="hint">暂无申请。</p>'}<div class="card-actions">${offset>0?`<button type="button" class="button" data-staff="page" data-offset="${Math.max(offset-30,0)}">上一页</button>`:''}${offset+30<view.total?`<button type="button" class="button" data-staff="page" data-offset="${offset+30}">下一页</button>`:''}</div><h3>人员任务与预约</h3>${bookings.filter(b=>b.kind==='shoot'&&b.status!=='completed'&&b.status!=='cancelled').map(b=>`<article class="banner info"><strong>${summary(b)}</strong><p>${b.staffManaged?'已启用协作':'旧预约，未启用自动改派规则'} · ${esc(label(b.status))}</p>${b.staffManaged&&!person(b.responsibleId)?.active?'<p>负责人已失效，请管理人员接管。</p>':''}<p>${[b.photographerId,b.makeupArtistId,...(b.assistantIds||[])].filter((v,i,ids)=>v&&ids.indexOf(v)===i).map(id=>`${esc(name(id))}：${b.confirmations?.[id]?'已接单':'待确认'}${b.specifiedMemberIds?.includes(id)?'（客户指定）':''}${view.executions?.find(w=>w.bookingId===b.id&&w.memberId===id)?.done?' · 岗位已完成':''}`).join('；')}</p><div class="card-actions">${b.staffManaged&&b.awaitingIds?.includes(getState().user.memberId)?`<button type="button" class="button" data-staff="accept" data-id="${esc(b.id)}">确认接单</button><button type="button" class="button" data-staff="reject" data-id="${esc(b.id)}">无法接单</button>`:''}${b.staffManaged&&b.awaitingIds&&!b.awaitingIds.length&&[b.photographerId,b.makeupArtistId,...(b.assistantIds||[])].includes(getState().user.memberId)?`<button type="button" class="button" data-staff="work-complete" data-id="${esc(b.id)}">回填岗位完成</button>`:''}${manager()?`${!b.staffManaged?`<button class="button" type="button" data-staff="activate" data-id="${esc(b.id)}">核对并启用人员确认</button>`:`<button class="button" type="button" data-staff="resend" data-id="${esc(b.id)}">重发当前通知</button><button class="button" type="button" data-staff="restart-confirmation" data-id="${esc(b.id)}">重新发起确认</button><button class="button" type="button" data-staff="responsible" data-id="${esc(b.id)}">负责人</button><button class="button" type="button" data-staff="specified" data-id="${esc(b.id)}">客户指定人员</button>`}<button class="button" type="button" data-staff="reschedule" data-id="${esc(b.id)}">改期</button><button class="button" type="button" data-staff="cancel" data-id="${esc(b.id)}">取消预约</button>`:''}</div></article>`).join('')||'<p class="hint">暂无未结束任务。</p>'}${admin()?`<h3 data-staff-section="bindings">绑定管理</h3>${(view.bindings||[]).map(m=>`<p>${esc(m.name)}（${m.mode==='member'?'飞书独立':'关联系统账号'}） <button type="button" class="link-button" data-staff="admin-unbind" data-id="${esc(m.id)}">解除绑定</button></p>`).join('')}<p class="hint">累计通知队列溢出：${view.skipped||0}。未入队通知需人工联系；处理后可重发当前预约。</p><h3>通知记录 · 共 ${view.jobTotal||0} 条</h3><div class="card-actions"><button type="button" class="button" data-staff="job-filter" data-status="">全部</button><button type="button" class="button" data-staff="job-filter" data-status="failed">仅失败</button></div>${(view.jobs||[]).map(j=>`<p>${esc(name(j.memberId))} · ${esc(label(j.status))} · ${esc(j.error||'')}${j.status==='failed'?` <button type="button" class="link-button" data-staff="retry-job" data-id="${esc(j.id)}">重试</button>`:''}</p>`).join('')||'<p class="hint">暂无记录</p>'}<div class="card-actions">${view.jobOffset>0?`<button type="button" class="button" data-staff="job-page" data-offset="${Math.max(0,view.jobOffset-50)}">上一页通知</button>`:''}${view.jobOffset+50<view.jobTotal?`<button type="button" class="button" data-staff="job-page" data-offset="${view.jobOffset+50}">下一页通知</button>`:''}</div>`:''}${staffIntegrationsHTML(view,getState(),esc,admin())}${manager()?`<h3>最近协作记录</h3>${view.audit.map(r=>`<p>${esc(r.createdAt)} · ${esc(r.actorName)} · ${esc(r.action)} · ${esc(r.reason||'')}</p>`).join('')}`:''}`,null,'',true);
   if(section==='bindings')queueMicrotask(()=>document.querySelector('#dialog-body [data-staff-section="bindings"]')?.scrollIntoView({block:'start'}));
@@ -34,6 +41,7 @@ export function createStaff({api,getState,openEditor,field,input,select,textarea
   openEditor(title,`<div class="banner info">${description}</div>${reason?field('原因',textarea('reason','',500),true):''}${field('请输入“确认”',input('confirm','','text','required pattern="确认"'),true)}`,async data=>{if(data.get('confirm')!=='确认')throw Error('请输入“确认”');await call({...payload,reason:data.get('reason')||'',confirm:'确认'});return ()=>center();});
  }
  async function handle(button){
+  const active=captureEditor();
   const action=button.dataset.staff,id=button.dataset.id;
   const request=view?.requests.find(r=>r.id===id),b=getState().bookings.find(r=>r.id===id);
   if(action==='job-filter'){jobStatus=button.dataset.status||'';jobOffset=0;await center(view.offset);return;}
@@ -58,7 +66,7 @@ export function createStaff({api,getState,openEditor,field,input,select,textarea
   }
 
   if(action==='binding-code'){
-   const result=await call({action});await reload(true);
+   const result=await call({action});if(!active())return;await reload(true);if(!active())return;
    openEditor('绑定本人飞书',`<p>十分钟内向企业应用机器人发送下列完整消息。绑定码仅用于本人验证，请勿转发。</p>${field('发送给机器人',input('command','绑定 '+result.code,'text','readonly'),true)}<p class="hint">机器人需在你的应用可用范围内，且已订阅单聊消息事件。绑定成功后在协作中心刷新确认。</p>`,null,'',true);return;
   }
   if(action==='service'){confirmation(view.enabled?'停止正式协作':'启用正式协作',`启用后新建预约会自动使用人员确认与拒单改派规则；旧预约仍需逐单核对启用。需要订阅单聊消息和卡片回调，通过基础协作总开关管理连接。`,{action:'enable-service',enabled:!view.enabled});return;}
@@ -72,7 +80,7 @@ export function createStaff({api,getState,openEditor,field,input,select,textarea
   if(action==='query'){
    openEditor('查询连续可约时段',`<div class="form-grid">${field('开始日期',input('date',new Date(Date.now()+8*3600000).toISOString().slice(0,10),'date','required'))}${field('天数',input('days',1,'number','required min="1" max="31"'))}${field('所需分钟',input('duration',60,'number','required min="5" max="1440"'))}${field('查询人员',select('memberId',getState().user.memberId,options(manager()?members():members().filter(m=>m.id===getState().user.memberId))))}</div>`,async data=>{const result=await api('staff?kind=availability&'+new URLSearchParams(Object.fromEntries(data)));return ()=>openEditor('查询结果',`<p class="hint">最终以提交时检查为准。</p>${result.rows.map(r=>`<p>${esc(r.date||r.title)} · ${esc(r.start)}—${esc(r.end)}</p>`).join('')||'<p>没有符合条件的安排或可约时段。</p>'}`,null,'',true);});return;
   }
-  if(action==='retry-job'){await call({action,id});await center();return;}
+  if(action==='retry-job'){await call({action,id});if(active())await center();return;}
   if(!b)throw Error('预约已变化，请刷新协作中心');
   if(action==='work-complete'){openEditor('回填本人岗位',summary(b)+field('完成说明／异常备注',textarea('notes','',1000),true),async data=>{await call({action,id,round:b.staffRound,notes:data.get('notes')||''});return ()=>center();});return;}
 

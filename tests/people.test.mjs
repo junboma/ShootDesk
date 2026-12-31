@@ -4,11 +4,11 @@ import {workRoles,worksAs,canManage,canShoot,duplicatePeople,personLabel,roleLab
 import {createTeam} from '../package/app/www/team.js';
 import {planWrite} from '../package/app/www/conflicts.js';
 
-test('工作身份可多选但不提升管理权限，兼容旧单角色与明确空身份',()=>{
+test('工作身份仅使用明确岗位列表，不从旧单角色推导权限',()=>{
  const person={role:'member',workRoles:['photographer','makeup','assistant']};
  assert.equal(canManage(person),false);assert.equal(canShoot(person),true);
  assert.equal(worksAs(person,'makeup'),true);assert.equal(worksAs(person,'admin'),false);
- assert.deepEqual(workRoles({role:'photographer'}),['photographer']);
+ assert.deepEqual(workRoles({role:'photographer'}),[]);
  assert.deepEqual(workRoles({role:'photographer',workRoles:[]}),[]);
  assert.equal(canShoot({role:'member',workRoles:['makeup']}),false);
  assert.equal(roleLabel({role:'admin',workRoles:['photographer','makeup']}),'管理员 · 摄影师 · 化妆师');

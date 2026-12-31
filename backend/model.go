@@ -16,6 +16,9 @@ import (
 
 // Records preserve the public JSON contract. SQLite stores each entity in its
 // own table with indexed, generated columns for relationships and reporting.
+const currentSchema = 5
+const databaseApplicationID = 0x4c464c4f
+
 type M = map[string]any
 type State struct {
 	StaffWorkflows    []M    `json:"staffWorkflows"`
@@ -31,7 +34,6 @@ type State struct {
 	Bookings          []M    `json:"bookings"`
 	Media             []M    `json:"media"`
 	Packages          []M    `json:"packages"`
-	Shares            []M    `json:"shares"`
 	Payments          []M    `json:"payments"`
 	Settings          M      `json:"settings"`
 }
@@ -397,13 +399,12 @@ func memberInput(b M) M {
 		fail(400, "颜色不正确")
 	}
 	out := M{"username": username, "name": personName(b["name"]), "role": one(b["role"], "admin", "coordinator", "member", "photographer", "makeup", "assistant"), "active": active, "color": color, "availability": availability(b["availability"])}
-	if raw, ok := b["workRoles"]; ok {
-		values := unique(raw, 3, "工作身份")
-		for _, v := range values {
-			one(v, "photographer", "makeup", "assistant")
-		}
-		out["workRoles"] = values
+	values := unique(def(b, "workRoles", []any{}), 3, "工作身份")
+	for _, value := range values {
+		one(value, "photographer", "makeup", "assistant")
 	}
+	out["workRoles"] = values
+
 	return out
 }
 func customerInput(b M) M {
@@ -868,7 +869,7 @@ func ensureBooking(st State, b M, u User) {
 	newPersonnelSchedule(st).ensure(b)
 }
 func visibleState(st State, u User) M {
-	members, customers, bookings, media, packages, shares, payments := []M{}, []M{}, []M{}, []M{}, []M{}, []M{}, []M{}
+	members, customers, bookings, media, packages, payments := []M{}, []M{}, []M{}, []M{}, []M{}, []M{}
 	access := newBusinessAccess(st, u)
 	for _, m := range st.Members {
 		v := merge(m, M{})
@@ -933,7 +934,6 @@ func visibleState(st State, u User) M {
 		}
 	}
 	settings := merge(st.Settings, M{})
-	delete(settings, "publicBaseUrl")
 	if !manages(u) {
 		prefs := M{}
 		for _, raw := range media {
@@ -967,10 +967,10 @@ func visibleState(st State, u User) M {
 			exports = append(exports, r)
 		}
 	}
-	return M{"features": M{"deadlineReminders": true}, "dailyIncome": dailyIncome, "contracts": contracts, "contractTemplates": templates, "contractExports": exports, "revision": st.Revision, "user": u, "members": members, "customers": customers, "bookings": bookings, "media": media, "packages": packages, "shares": shares, "payments": payments, "settings": settings, "timezone": "Asia/Shanghai"}
+	return M{"features": M{"deadlineReminders": true}, "dailyIncome": dailyIncome, "contracts": contracts, "contractTemplates": templates, "contractExports": exports, "revision": st.Revision, "user": u, "members": members, "customers": customers, "bookings": bookings, "media": media, "packages": packages, "payments": payments, "settings": settings, "timezone": "Asia/Shanghai"}
 }
 func emptyState() State {
-	return State{Application: "lumotionflow", DailyIncome: []M{}, Contracts: []M{}, ContractTemplates: []M{}, ContractExports: []M{}, Schema: 4, Members: []M{}, Customers: []M{}, Bookings: []M{}, Media: []M{}, Packages: []M{}, Shares: []M{}, Payments: []M{}, Settings: M{"notificationProvider": "feishu", "notificationEnabled": false}}
+	return State{StaffWorkflows: []M{}, Application: "lumotionflow", DailyIncome: []M{}, Contracts: []M{}, ContractTemplates: []M{}, ContractExports: []M{}, Schema: currentSchema, Members: []M{}, Customers: []M{}, Bookings: []M{}, Media: []M{}, Packages: []M{}, Payments: []M{}, Settings: M{"notificationProvider": "feishu", "notificationEnabled": false}}
 }
 func (st *State) collection(k string) *[]M {
 	switch k {
@@ -994,24 +994,20 @@ func (st *State) collection(k string) *[]M {
 		return &st.Media
 	case "packages":
 		return &st.Packages
-	case "shares":
-		return &st.Shares
 	case "payments":
 		return &st.Payments
 	}
 	panic("invalid collection")
 }
 
-var collections = []string{"staffWorkflows", "dailyIncome", "members", "customers", "bookings", "media", "packages", "shares", "payments", "contracts", "contractTemplates", "contractExports"}
+var collections = []string{"staffWorkflows", "dailyIncome", "members", "customers", "bookings", "media", "packages", "payments", "contracts", "contractTemplates", "contractExports"}
 
 func validateBackup(v any) State {
 	b := obj(v)
-	// Only the previous product's schema-4 business exports are importable.
-	// validateBackup still validates every collection, reference and permission.
-	if s(b, "application") != "lumotionflow" && s(b, "application") != "shootdesk" {
+	if s(b, "application") != "lumotionflow" {
 		fail(400, "仅支持 拍摄档期 当前格式备份")
 	}
-	integer(b["schema"], 4, 4, "备份版本")
+	integer(b["schema"], currentSchema, currentSchema, "备份版本")
 	if b["dailyIncome"] == nil {
 		fail(400, "备份缺少打野收入记录")
 	}
@@ -1019,9 +1015,6 @@ func validateBackup(v any) State {
 	st.Revision = integer(b["revision"], 0, 9007199254740991, "修订号")
 	ids := map[string]bool{}
 	for _, key := range collections {
-		if key == "staffWorkflows" && b[key] == nil {
-			continue
-		} // Backward-compatible business backups.
 		if b[key] == nil {
 			fail(400, "备份数据结构不正确")
 		}
@@ -1032,9 +1025,6 @@ func validateBackup(v any) State {
 		}
 		if key == "packages" {
 			limit = 1000
-		}
-		if key == "shares" {
-			limit = 10000
 		}
 		if key == "payments" {
 			limit = 100000
@@ -1110,19 +1100,6 @@ func validateBackup(v any) State {
 				if r["reassignedFromPhotographerId"] != nil {
 					fields["reassignedFromPhotographerId"] = textField(r, "reassignedFromPhotographerId", 64)
 				}
-			case "shares":
-				if !match(`^[a-f0-9]{48}$`, s(r, "token")) {
-					fail(400, "分享记录格式不正确")
-				}
-				revoked, ok := r["revoked"].(bool)
-				if !ok {
-					fail(400, "分享记录格式不正确")
-				}
-				expiry := txt(r["expiresAt"], 50, true)
-				if _, e := time.Parse(time.RFC3339Nano, expiry); e != nil {
-					fail(400, "分享记录格式不正确")
-				}
-				fields = M{"token": r["token"], "revoked": revoked, "packageIds": unique(r["packageIds"], 1000, "套餐"), "title": txt(r["title"], 100, true), "expiresAt": expiry, "ownerId": txt(r["ownerId"], 64, true)}
 			}
 			fields = merge(fields, M{"id": id, "createdAt": textField(r, "createdAt", 40), "updatedAt": textField(r, "updatedAt", 40)})
 			*st.collection(key) = append(*st.collection(key), fields)

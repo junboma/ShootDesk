@@ -16,7 +16,7 @@ func TestOnlyLumotionFlowGateway(t *testing.T) {
 	}
 }
 func TestCurrentGalleryInternals(t *testing.T) {
-	if !isGalleryInternal(".lumotionflow-trash") || !isGalleryInternal(".shootdesk-trash") || isGalleryInternal("lumotionflow-photo.jpg") {
+	if !isGalleryInternal(".lumotionflow-trash") || isGalleryInternal("lumotionflow-photo.jpg") {
 		t.Fatal("invalid internal path classification")
 	}
 }

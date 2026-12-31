@@ -42,7 +42,7 @@ func TestFreshStoreDoesNotImportOtherFiles(t *testing.T) {
 	}
 	var appID int
 	must(store.db.QueryRow("PRAGMA application_id").Scan(&appID))
-	eq(t, appID, 0x5344534b)
+	eq(t, appID, databaseApplicationID)
 }
 
 func TestCorruptDatabaseAndNewerVersionNeverReset(t *testing.T) {

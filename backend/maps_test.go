@@ -50,7 +50,7 @@ func TestMapConfigurationSecretsAndProxy(t *testing.T) {
 	}
 	f.status(f.req("alice", "maps/_AMapService/v3/ip", "GET", nil, nil), 404)
 	f.status(f.req("alice", "maps/_AMapService/v3/place/text", "POST", M{}, nil), 405)
-	f.status(f.at(f.public.URL+prefix+"/api/maps/config", "admin", "GET", nil, nil), 410)
+	f.status(f.at(f.server.URL+"/not-an-app"+"/api/maps/config", "admin", "GET", nil, nil), 404)
 	f.status(f.req("admin", "settings", "PATCH", M{"clearMapSecurityCode": true}, nil), 200)
 	eq(t, f.app.mapConfigured(f.snapshot()), false)
 	f.status(f.req("alice", "maps/_AMapService/v3/place/text", "GET", nil, nil), 400)

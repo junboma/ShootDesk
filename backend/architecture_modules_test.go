@@ -13,7 +13,7 @@ func TestBusinessAccessBatchDirectAndCrewProjectionAgree(t *testing.T) {
 	st.Customers = []M{{"id": "own", "ownerId": "p"}, {"id": "related", "ownerId": "other"}, {"id": "hidden", "ownerId": "other"}}
 	st.Bookings = []M{{"id": "mine", "photographerId": "p", "customerId": "related", "assistantIds": []any{}}, {"id": "other", "photographerId": "other", "customerId": "hidden", "assistantIds": []any{"p"}}}
 	st.Media = []M{{"id": "sample", "purpose": "sample", "ownerId": "other"}, {"id": "own", "ownerId": "p"}, {"id": "related", "bookingId": "mine"}, {"id": "foreign", "bookingId": "other", "ownerId": "p"}, {"id": "missing", "bookingId": "missing", "ownerId": "p"}}
-	for _, u := range []User{{Role: "admin", MemberID: "p"}, {Role: "coordinator", MemberID: "p"}, {Role: "photographer", MemberID: "p"}, {Role: "assistant", MemberID: "p"}, {Role: "member", MemberID: "p", WorkRoles: []string{}}, {Role: "member", MemberID: "p", WorkRoles: []string{"photographer", "assistant"}}} {
+	for _, u := range []User{{Role: "admin", MemberID: "p"}, {Role: "coordinator", MemberID: "p"}, {Role: "photographer", WorkRoles: []string{"photographer"}, MemberID: "p"}, {Role: "assistant", WorkRoles: []string{"assistant"}, MemberID: "p"}, {Role: "member", MemberID: "p", WorkRoles: []string{}}, {Role: "member", MemberID: "p", WorkRoles: []string{"photographer", "assistant"}}} {
 		t.Run(u.Role+fmt.Sprint(u.WorkRoles), func(t *testing.T) {
 			access := newBusinessAccess(st, u)
 			view := visibleState(st, u)
@@ -31,11 +31,11 @@ func TestBusinessAccessBatchDirectAndCrewProjectionAgree(t *testing.T) {
 			}
 		})
 	}
-	old := newBusinessAccess(st, User{Role: "photographer", MemberID: "p"})
+	old := newBusinessAccess(st, User{Role: "photographer", WorkRoles: []string{"photographer"}, MemberID: "p"})
 	eq(t, old.customer(st.Customers[1]), true)
 	next := clone(st)
 	next.Bookings[0]["photographerId"] = "other"
-	eq(t, newBusinessAccess(next, User{Role: "photographer", MemberID: "p"}).customer(next.Customers[1]), false)
+	eq(t, newBusinessAccess(next, User{Role: "photographer", WorkRoles: []string{"photographer"}, MemberID: "p"}).customer(next.Customers[1]), false)
 }
 
 func TestIndependentReadPurposesDoNotDecodeUnrelatedCollections(t *testing.T) {
@@ -76,7 +76,7 @@ func TestIndependentReadPurposesDoNotDecodeUnrelatedCollections(t *testing.T) {
 
 func BenchmarkBusinessAccessCustomerOptions(b *testing.B) {
 	st := emptyState()
-	u := User{Role: "photographer", MemberID: "p"}
+	u := User{Role: "photographer", WorkRoles: []string{"photographer"}, MemberID: "p"}
 	for i := 0; i < 10000; i++ {
 		st.Bookings = append(st.Bookings, M{"id": fmt.Sprint(i), "photographerId": "p", "customerId": fmt.Sprint(i % 1000)})
 	}

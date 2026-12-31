@@ -561,11 +561,13 @@ document.addEventListener('click', async event => {
 
     if (el.hasAttribute('data-notification-jobs') || el.hasAttribute('data-notification-retry')) {
       if (!admin()) return;
+      const owner=editor.token(),generation=sessionGeneration,current=()=>generation===sessionGeneration&&editor.token()===owner&&(!owner||editor.isCurrent(owner));
       el.disabled = true;
       try {
         if (el.hasAttribute('data-notification-retry')) { await api('notifications/retry', 'POST', {id: el.dataset.notificationRetry}); await load(true); toast('已安排重试'); }
+        if(!current())return;
         const offset = Math.max(0, Number(el.dataset.notificationOffset) || 0), status = el.dataset.notificationStatus || '';
-        const result = await api(`notifications/jobs?offset=${offset}&status=${encodeURIComponent(status)}`); openEditor('通知记录', notificationJobsHTML(result.jobs, esc, result), null, '', true);
+        const result = await api(`notifications/jobs?offset=${offset}&status=${encodeURIComponent(status)}`); if(current())openEditor('通知记录', notificationJobsHTML(result.jobs, esc, result), null, '', true);
       } finally { el.disabled = false; }
       return;
     }
@@ -665,8 +667,9 @@ document.addEventListener('click', async event => {
 document.addEventListener('change', async event => {
   const el = event.target;
   if (el.id === 'notification-status' && admin()) {
+    const owner=editor.token(),generation=sessionGeneration,current=()=>generation===sessionGeneration&&editor.token()===owner&&(!owner||editor.isCurrent(owner));
     el.disabled = true;
-    try { const result = await api('notifications/jobs?status=' + encodeURIComponent(el.value)); openEditor('通知记录',notificationJobsHTML(result.jobs,esc,result),null,'',true); }
+    try { const result = await api('notifications/jobs?status=' + encodeURIComponent(el.value)); if(current())openEditor('通知记录',notificationJobsHTML(result.jobs,esc,result),null,'',true); }
     catch(error) { toast(error.message); }
     finally { el.disabled = false; }
     return;
@@ -767,13 +770,13 @@ const bookingTags=createBookingTags({getState:()=>state,api,reload:load,esc,mana
 const dailyIncome = createDailyIncome({openEditor,api,getState:()=>state,today,esc,money,name,render,reload:load,toast});
 const contracts = createContracts({api,getState:()=>state,openEditor,esc,toast,reload:load,money,render,getBusy:()=>busy});
 const costs = createCosts({api, getState:()=>state, openEditor, esc, money, getBusy:()=>busy, toast,manager,reload:load});
-const features = createFeatures({ getState: () => state, api, openEditor, field, input, select, textarea, esc, toast, reload: load, manager, admin });
+const features = createFeatures({ getState: () => state, api, openEditor, field, input, select, textarea, esc, toast, reload: load, manager, admin, editor });
 const weather = createWeather({ api, getState:()=>state, esc, today, openEditor, field, input, textarea, admin, canRecord:canSchedule, getBusy:()=>busy, toast });
 const preparation = createPreparation({api,openEditor,field,input,select,textarea,esc,imageControls:features.imageControls,name,customer,money});
 const maps=createMaps({getState:()=>state,api,openEditor,field,input,esc,admin,toast,editor});
 const gallery = createGallery({getState:()=>state,api,openEditor,field,input,select,textarea,esc,toast,reload:load,manager,admin,render,ownMedia,maps,editor});
 const team=createTeam({getState:()=>state,api,openEditor,field,input,esc,render,manager,admin,person,today,shift,dayKey,toast,reload:load,editor,weatherIcon:day=>weather.icon(day)});
-const staffCenter=createStaff({api,getState:()=>state,openEditor,field,input,select,textarea,esc,reload:load,toast,manager,admin});
+const staffCenter=createStaff({api,getState:()=>state,openEditor,field,input,select,textarea,esc,reload:load,toast,manager,admin,editor});
 const feishuSettings=createFeishuSettings({api,getState:()=>state,active:()=>page==='settings',openEditor,field,input,esc,reload:load,toast,openCenter:staffCenter.center,configureSync:staffCenter.configureSync});
 const auth=createAuth({onLogin:()=>{invalidateLoads();return load();},onLogout:()=>{invalidateLoads();gallery.resetSession();state=null;editor.reset();$('#quick-customer').close();$('#mobile-create-sheet').close();$('#account-menu').open=false;$('#content').innerHTML='';$('#profile').textContent='尚未登录';}});
 await auth.start();

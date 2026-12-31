@@ -47,11 +47,11 @@ test('真实人员html对照旧版，改名/合并/排序/换号重新绘制时�
  const current=build(createTeam),before=build(oldTeam);
  const compare=()=>{for(const tab of ['schedule','people']){current.tab(tab);before.tab(tab);assert.equal(current.team.html(),before.team.html());}};
  compare();state.members[0].name='改名';compare();state.members[0].name='M君';state.members.reverse();compare();state.members.find(m=>m.id==='b').mergedInto='a';compare();
- state={members:[{id:'a',name:'新账号人员',role:'photographer',active:true}],bookings:[],user:{memberId:'a'}};compare();
+ state={members:[{id:'a',name:'新账号人员',role:'member',workRoles:['photographer'],active:true}],bookings:[],user:{memberId:'a'}};compare();
 });
 test('人员页输入工作量线性，不为每个选项重新扫描重名',t=>{
  const previous=globalThis.document;t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;});
- const rows=Array.from({length:500},(_,i)=>({id:`p${i}`,name:'Person '+i,role:'photographer',active:true})),byId=new Map(rows.map(p=>[p.id,p]));let visits=0;
+ const rows=Array.from({length:500},(_,i)=>({id:`p${i}`,name:'Person '+i,role:'member',workRoles:['photographer'],active:true})),byId=new Map(rows.map(p=>[p.id,p]));let visits=0;
  const members=new Proxy(rows,{get(target,key,receiver){if(typeof key==='string'&&/^\d+$/.test(key))visits++;return Reflect.get(target,key,receiver);}});
  globalThis.document={addEventListener(){}};
  const team=createTeam({getState:()=>({members,user:{memberId:'viewer'},bookings:[]}),esc:String,manager:()=>true,admin:()=>true,person:id=>byId.get(id),today:()=>'2026-12-31'});

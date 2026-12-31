@@ -188,13 +188,14 @@ export function createGallery({getState,api,openEditor,field,input,select,textar
  const authorizationEditorActive=()=>!$('#editor')?.open||!!editorSession?.isCurrent(authorizationEditorToken);
  async function finishAuthorization(paths,knownRoot=''){
   if(!authorizationEditorActive()){toast('目录已授权，请先完成当前表单，再从设置中选择已授权目录');return;}
-
+  const generation=sessionGeneration,owner=editorSession?.token(),dialog=$('#editor'),ownerOpen=!!dialog?.open,ownerBody=$('#dialog-body')?.firstElementChild;
   const chosen=knownRoot || (Array.isArray(paths)&&paths.length===1?paths[0]:'');
   if(!chosen){await settings('',Array.isArray(paths)&&paths.length?'请选择本次授权的目录并保存。':'飞牛返回操作成功，但未附带目录路径。请从已授权目录中选择并保存；若列表为空，请完成系统授权后点击“刷新授权目录”。');return;}
   await api('settings','PATCH',{galleryRoot:chosen});
+  if(generation!==sessionGeneration)return;
   album=null;albumRoot=chosen;folderAlbums=[];albumOffset=0;albumsError='';collectionFolder='';requestId++;resetSummaries();
-  const dialog=document.querySelector('#editor');if(dialog?.open)dialog.close();
-  await reload();await loadFolderAlbums();toast(albumsError?'目录已保存，但未能读取客片：'+albumsError:'客片目录已授权并保存');
+  if(ownerOpen&&dialog?.open&&(editorSession?editorSession.isCurrent(owner):$('#dialog-body')?.firstElementChild===ownerBody))dialog.close();
+  await reload();if(generation!==sessionGeneration)return;await loadFolderAlbums();if(generation===sessionGeneration)toast(albumsError?'目录已保存，但未能读取客片：'+albumsError:'客片目录已授权并保存');
  }
  function showAuthorizationRoute(url,connectionTimeout=false){
   const title=connectionTimeout?'飞牛宿主连接超时':'完成目录授权';

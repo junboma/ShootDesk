@@ -22,7 +22,7 @@ test('全天覆盖零点到24点，凌晨和晚上可选，可拆开全天',()=>
 
 test('从日历进入排班选择对应摄影师月份，非法人员不切换',t=>{
  const previous=globalThis.document;globalThis.document={addEventListener(){}};t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;});
- const members=[{id:'a',name:'甲',role:'photographer',active:true,availability:{mode:'dates'}},{id:'b',name:'乙',role:'photographer',active:true,availability:{mode:'dates'}}];
+ const members=[{id:'a',name:'甲',role:'member',workRoles:['photographer'],active:true,availability:{mode:'dates'}},{id:'b',name:'乙',role:'member',workRoles:['photographer'],active:true,availability:{mode:'dates'}}];
  const team=createTeam({getState:()=>({members,bookings:[],user:{role:'admin',memberId:'admin'}}),today:()=>'2026-12-29',esc:String,manager:()=>true,admin:()=>true,person:id=>members.find(m=>m.id===id),weatherIcon:()=>'',shift:(day,n)=>new Date(Date.parse(day+'T00:00:00Z')+n*86400000).toISOString().slice(0,10)});
  assert.equal(team.openCalendar('b','2027-02-10'),true);const html=team.html();assert.ok(html.includes('2027年2月'));assert.ok(html.includes('value="b" selected'));
  assert.equal(team.openCalendar('missing','2027-02-10'),false);

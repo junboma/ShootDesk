@@ -20,7 +20,7 @@ const base={user:{role:'admin',memberId:'admin'},customers:[],bookings:[
 ]};
 const props={state:base,from:'2026-12-01',to:'2026-12-31',mode:'month',esc,money,name:id=>'人员 '+id,manager:true};
 test('单月和自定义区间各财务总计全部=拍摄项目+摄影打野，跨期项目已收保持全历史',()=>{
- for(const user of [base.user,{role:'photographer',memberId:'p'},{role:'coordinator'}])for(const [from,to] of [['2026-12-01','2026-12-31'],['2025-12-31','2026-12-15'],['2026-12-15','2026-12-15'],['2026-12-16','2027-01-01']]){
+ for(const user of [base.user,{role:'member',workRoles:['photographer'],memberId:'p'},{role:'coordinator'}])for(const [from,to] of [['2026-12-01','2026-12-31'],['2025-12-31','2026-12-15'],['2026-12-15','2026-12-15'],['2026-12-16','2027-01-01']]){
   const state={...base,user},all=ledgerModel(state,from,to),projects=ledgerModel(state,from,to,'projects'),daily=ledgerModel(state,from,to,'daily');
   for(const key of Object.keys(all.total))assert.equal(all.total[key],projects.total[key]+daily.total[key],`${from}/${user.role}/${key}`);
   assert.deepEqual(all.projects,projects.projects);assert.deepEqual(all.daily,daily.daily);assert.deepEqual(projects.daily,[]);assert.deepEqual(daily.projects,[]);assert.ok(daily.cash.every(r=>r.type==='daily'));
@@ -54,9 +54,9 @@ test('打野筛选保留地点排行、归零记录和原编辑动作，隐藏�
  const explanation=ledgerExplanationHTML({...props,scope:'daily',kind:'received'});assert.ok(explanation.includes('¥70.00'));assert.ok(explanation.includes('不重复叠加'));
 });
 test('各筛选保留财务权限：本人范围、化妆助理不可见，不能用scope扩大业务范围',()=>{
- const own=ledgerModel({...base,user:{role:'photographer',memberId:'p'}},props.from,props.to,'daily');assert.equal(own.total.daily,5000);assert.ok(own.daily.every(row=>row.ownerId==='p'));
+ const own=ledgerModel({...base,user:{role:'member',workRoles:['photographer'],memberId:'p'}},props.from,props.to,'daily');assert.equal(own.total.daily,5000);assert.ok(own.daily.every(row=>row.ownerId==='p'));
  for(const role of ['assistant','makeup','member'])for(const scope of ['all','projects','daily']){
-  const state={...base,user:{role,memberId:'p'}},model=ledgerModel(state,props.from,props.to,scope);
+  const state={...base,user:{role,workRoles:['assistant','makeup'].includes(role)?[role]:[],memberId:'p'}},model=ledgerModel(state,props.from,props.to,scope);
   assert.ok(Object.values(model.total).every(n=>n===0));assert.deepEqual(model.projects,[]);assert.deepEqual(model.daily,[]);
   assert.ok(!ledgerHTML({...props,state,scope}).includes('归零地点'));
  }
@@ -77,7 +77,7 @@ test('筛选后的说明只解释当前口径，拍摄项目无打野加项且�
 });
 test('工作台仅保留团队经营设置工具，套餐归经营，移除底部已有导航及独立打野',()=>{
  for(const role of ['admin','photographer']){
-  const html=workspaceHTML({state:{...base,user:{role,name:'测试'}},esc,canSchedule:true,icons:{}});
+  const html=workspaceHTML({state:{...base,user:{role,workRoles:role==='photographer'?['photographer']:[],name:'测试'}},esc,canSchedule:true,icons:{}});
   for(const target of ['schedule','customers','media','dailyIncome'])assert.ok(!html.includes(`data-nav="${target}"`));
   for(const target of ['team','revenue','packages','contracts','settings'])assert.ok(html.includes(`data-nav="${target}"`));
   const business=html.match(/<section data-tool-group><h3 class="phone-workspace-label">经营<\/h3>([^]*?)<\/section>/)?.[1];assert.ok(business?.includes('data-nav="packages"'));assert.ok(business?.includes('data-nav="revenue"'));

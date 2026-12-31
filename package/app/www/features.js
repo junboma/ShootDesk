@@ -56,7 +56,7 @@ async function cropCustomerAvatar(source) {
   finally{bitmap.close();popup.remove();}
 }
 export function createFeatures(ctx) {
-  const { getState, api, openEditor, field, input, select, textarea, esc, toast, reload, manager, admin } = ctx;
+  const { getState, api, openEditor, field, input, select, textarea, esc, toast, reload, manager, admin, editor } = ctx;
   const $ = s => document.querySelector(s), base = '/app/lumotionflow';
   const money = cents => (cents / 100).toFixed(2);
   const imageURL = (c, ref) => `${base}/api/customer-images/${c.id}/${ref.id}`;
@@ -345,18 +345,21 @@ export function createFeatures(ctx) {
   // Canvas uses only app-owned images, so no third-party service receives the data.
   async function exportPackages(packages) {
     if (!packages.length) { toast('没有可导出的上架套餐'); return; }
+    const identity=dialogSession(),owner=editor?.token(),active=()=>identity()&&(!editor||editor.token()===owner&&(!owner||editor.isCurrent(owner)));
     const urls = [];
     try {
       for (const p of packages) {
         const pages = await renderPackagePosters(p, { loadCover: async pkg => {
+          if(!active())throw Error('套餐导出已取消');
           const response = await fetch(coverURL(pkg), { credentials: 'same-origin' });
           if (!response.ok) throw new Error('封面图片读取失败，请刷新后重试');
           return createImageBitmap(await response.blob());
         } });
+        if(!active()){urls.forEach(u=>URL.revokeObjectURL(u.url));return;}
         const filename = p.name.replace(/[\\/:*?"<>|\x00-\x1f]/g, '').slice(0, 70) || '拍摄套餐';
         pages.forEach((blob, i) => urls.push({ url: URL.createObjectURL(blob), filename: `拍摄档期-${filename}${pages.length > 1 ? '-' + (i + 1) : ''}.png` }));
       }
-    } catch (error) { urls.forEach(u => URL.revokeObjectURL(u.url)); throw error; }
+    } catch (error) { urls.forEach(u => URL.revokeObjectURL(u.url)); if(active())throw error;return; }
     openEditor('套餐图片已生成', `<p>每个套餐独立排版，长说明自动续页。点击保存 PNG，或在手机上长按图片保存。共 ${urls.length} 张。</p>${urls.map(u => `<a class="button primary" href="${u.url}" download="${u.filename}">↓ 保存 ${esc(u.filename)}</a><img class="export-preview" src="${u.url}" alt="套餐报价长图">`).join('')}`, null, '', true);
     // Let the browser retain the blobs while this preview is open.
     $('#editor').addEventListener('close', () => urls.forEach(u => URL.revokeObjectURL(u.url)), { once: true });

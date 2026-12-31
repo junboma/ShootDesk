@@ -1,69 +1,70 @@
 package main
 
 import (
-	"net/http/httptest"
+	"net/http"
 	"strings"
 	"testing"
 )
 
-func TestFeishuEnterpriseConfigPreservesRealCredentialsAndHidesLegacyRecipient(t *testing.T) {
+func TestFeishuEnterpriseConfigKeepsCredentialsPrivateAndUnchanged(t *testing.T) {
 	f := newFixture(t)
-	legacy := M{"appId": "cli_real", "appSecret": "private-real-secret", "tenantKey": "tenant_real", "testOpenId": "ou_legacy_private"}
-	_, err := f.store.db.Exec("INSERT OR REPLACE INTO app_integration_secrets(name,value) VALUES('feishu_app',?)", jsonText(legacy))
-	must(err)
+	f.status(f.req("admin", "settings", "PATCH", M{"feishuAppConfig": M{"appId": "cli_real", "appSecret": "private-real-secret", "tenantKey": "tenant_real"}}, nil), 200)
+	_, revision := readFeishuAppConfigSnapshot(f.store.db)
+	var original string
+	must(f.store.db.QueryRow("SELECT value FROM app_integration_secrets WHERE name='feishu_app'").Scan(&original))
 	res := f.req("admin", "state", "GET", nil, nil)
 	f.status(res, 200)
 	config := obj(res.body["feishuApp"])
 	eq(t, s(config, "appId"), "cli_real")
 	eq(t, s(config, "tenantKey"), "tenant_real")
-	for _, key := range []string{"test", "testOpenId", "testOpenIdConfigured", "testConfigured", "connectionStatus", "appSecret"} {
-		if _, exists := config[key]; exists {
-			t.Fatalf("retired or private field returned: %s", key)
+	for key := range config {
+		if !containsStrings([]string{"detailBaseUrl", "appId", "tenantKey", "configRevision", "configured", "appIdConfigured", "appSecretConfigured", "tenantKeyConfigured"}, key) {
+			t.Fatalf("unexpected or private configuration field returned: %s", key)
 		}
 	}
-	if strings.Contains(string(res.raw), "ou_legacy_private") || strings.Contains(string(res.raw), "private-real-secret") {
-		t.Fatal("private legacy configuration leaked")
+	if strings.Contains(string(res.raw), "private-real-secret") {
+		t.Fatal("private enterprise credential leaked")
 	}
 	f.status(f.req("admin", "settings", "PATCH", M{"feishuAppConfig": M{"appId": "", "appSecret": "", "tenantKey": ""}}, nil), 200)
-	cfg := readFeishuAppConfig(f.store.db)
+	cfg, afterRevision := readFeishuAppConfigSnapshot(f.store.db)
 	if cfg.AppID != "cli_real" || cfg.TenantKey != "tenant_real" || cfg.AppSecret != "private-real-secret" {
-		t.Fatal("upgrade save changed existing enterprise credentials")
+		t.Fatal("unchanged save changed enterprise credentials")
 	}
-	var raw string
-	must(f.store.db.QueryRow("SELECT value FROM app_integration_secrets WHERE name='feishu_app'").Scan(&raw))
-	if strings.Contains(raw, "testOpenId") {
-		t.Fatal("next save retained obsolete test recipient")
-	}
+	var after string
+	must(f.store.db.QueryRow("SELECT value FROM app_integration_secrets WHERE name='feishu_app'").Scan(&after))
+	eq(t, afterRevision, revision)
+	eq(t, after, original)
 	f.status(f.req("admin", "staff", "POST", M{"action": "enable-service", "enabled": true}, nil), 200)
-	f.status(f.req("admin", "settings", "PATCH", M{"feishuAppConfig": M{"testOpenId": "ou_old_page"}}, nil), 400)
+	f.status(f.req("admin", "settings", "PATCH", M{"feishuAppConfig": M{"unsupportedRecipient": "not-supported"}}, nil), 400)
 }
 
-func TestRetiredFeishuTestEndpointsCannotStartConnectionsOrSendCards(t *testing.T) {
+func TestRemovedFeishuDiagnosticsUseOrdinaryUnknownEndpointBehavior(t *testing.T) {
 	f := newFixture(t)
-	_, err := f.store.db.Exec("DROP TABLE booking_staff")
-	must(err)
-	_, err = f.store.db.Exec("DROP TABLE bookings")
-	must(err)
-	for _, route := range []string{"/api/feishu-app/test", "/api/feishu-app/status"} {
-		for _, method := range []string{"GET", "POST"} {
-			for _, who := range []struct {
-				name   string
-				status int
-			}{{"", 401}, {"alice", 403}, {"admin", 410}} {
-				r := httptest.NewRequest(method, prefix+route, strings.NewReader(`{"action":"send"}`))
-				if who.name != "" {
-					r.Header.Set("X-Trim-Userid", who.name)
-					r.Header.Set("X-Trim-Username", who.name)
-					if who.name == "admin" {
-						r.Header.Set("X-Trim-Isadmin", "true")
-					}
+	requests := 0
+	f.app.StaffHTTP = &http.Client{Transport: staffTransport(func(*http.Request) (*http.Response, error) {
+		requests++
+		t.Fatal("unknown endpoint attempted an outbound request")
+		return nil, nil
+	})}
+	before := f.snapshot()
+	for _, method := range []string{"GET", "POST"} {
+		for _, user := range []string{"", "alice", "admin"} {
+			var body M
+			if method == "POST" {
+				body = M{"action": "send"}
+			}
+			ordinary := f.req(user, "unknown-diagnostic", method, body, nil)
+			for _, route := range []string{"feishu-app/test", "feishu-app/status"} {
+				response := f.req(user, route, method, body, nil)
+				eq(t, response.code, ordinary.code)
+				if response.code < 400 || response.code == 410 {
+					t.Fatalf("removed diagnostic retained special handling: %s %s: %d", method, route, response.code)
 				}
-				w := httptest.NewRecorder()
-				f.app.private().ServeHTTP(w, r)
-				eq(t, w.Code, who.status)
 			}
 		}
 	}
+	eq(t, f.snapshot(), before)
+	eq(t, requests, 0)
 	var jobs int
 	must(f.store.db.QueryRow("SELECT count(*) FROM app_staff_jobs").Scan(&jobs))
 	eq(t, jobs, 0)

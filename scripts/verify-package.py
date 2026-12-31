@@ -102,7 +102,7 @@ def verify(file, signed=False, cert=None, strict_posix=False):
         assert executable[:6] == b'\x7fELF\x02\x01'
         assert int.from_bytes(executable[18:20], 'little') == 62  # Linux amd64
         assert 'bin/feishu-probe' not in inner, 'Retired diagnostic helper must not ship'
-        assert 'bin/shootdesk' not in inner, 'Retired executable must not ship'
+        assert {name for name in inner if name.startswith('bin/') and inner[name].isfile()} == {'bin/lumotionflow'}, 'Unexpected executable in package'
         assert 'www/feishu-diagnostics.js' not in inner, 'Retired diagnostic UI must not ship'
         setup = app.extractfile(inner['setup.sh']).read()
         assert b'\r' not in setup, 'setup.sh 含 CRLF，必须使用 LF 换行'

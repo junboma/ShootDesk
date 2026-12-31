@@ -15,11 +15,11 @@ import (
 )
 
 type fixture struct {
-	t              *testing.T
-	store          *Store
-	app            *App
-	server, public *httptest.Server
-	ids            map[string]string
+	t      *testing.T
+	store  *Store
+	app    *App
+	server *httptest.Server
+	ids    map[string]string
 }
 type response struct {
 	code    int
@@ -42,9 +42,8 @@ func newFixture(t *testing.T) *fixture {
 	a := &App{testIdentity: true, Store: store, Images: Images{dir: filepath.Join(store.dir, "images")}, WWW: www}
 	t.Cleanup(a.Preview.jobs.close)
 	t.Cleanup(a.Preview.videoJobs.close)
-	f := &fixture{t: t, store: store, app: a, server: httptest.NewServer(a.private()), public: httptest.NewServer(a.public()), ids: map[string]string{}}
+	f := &fixture{t: t, store: store, app: a, server: httptest.NewServer(a.private()), ids: map[string]string{}}
 	t.Cleanup(f.server.Close)
-	t.Cleanup(f.public.Close)
 	for _, pair := range [][2]string{{"alice", "photographer"}, {"bob", "photographer"}, {"reception", "coordinator"}} {
 		r := f.req("admin", "members", "POST", memberData(pair[0], pair[1]), nil)
 		f.status(r, 200)
@@ -53,7 +52,11 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 func memberData(name, role string) M {
-	return M{"name": name, "username": name, "role": role, "active": true, "color": "#177e75"}
+	roles := []any{}
+	if role == "photographer" || role == "makeup" || role == "assistant" {
+		roles = append(roles, role)
+	}
+	return M{"name": name, "username": name, "role": role, "workRoles": roles, "active": true, "color": "#177e75"}
 }
 func packageData(extra M) M {
 	return merge(M{"name": "人像写真", "description": "自然光拍摄，含精修", "billing": "package", "priceCents": 69900, "includedPhotos": 9, "originalPhotos": 30, "extraPhotoPriceCents": 3000, "durationMinutes": 90, "published": true}, extra)
@@ -374,8 +377,7 @@ func TestPackageExportsRetainPrivateDataAndExternalDocumentLink(t *testing.T) {
 	eq(t, s(saved, "feishuUrl"), "https://studio.feishu.cn/docx/test")
 	f.status(f.req("admin", "packages/"+s(p.body, "id"), "PATCH", packageData(nil), nil), 200)
 	eq(t, s(find(f.snapshot().Packages, s(p.body, "id")), "feishuUrl"), "https://studio.feishu.cn/docx/test")
-	f.status(f.req("alice", "shares", "POST", M{"title": "旧客户端"}, nil), 410)
-	eq(t, len(f.snapshot().Shares), 0)
+	f.status(f.req("alice", "shares", "POST", M{}, nil), 404)
 	for _, bad := range []string{"http://studio.feishu.cn/docx/a", "javascript:alert(1)", "https://feishu.cn.evil.test/docx/a", "https://me:secret@studio.feishu.cn/docx/a", "https://studio.feishu.cn:8080/docx/a", "https://studio.feishu.cn/"} {
 		f.status(f.req("admin", "packages", "POST", packageData(M{"feishuUrl": bad}), nil), 400)
 	}
@@ -456,7 +458,7 @@ func TestMakeupAssistantTasksAndConflicts(t *testing.T) {
 		f.status(f.req(role, "revenue", "GET", nil, nil), 403)
 		f.status(f.req(role, "bookings/"+s(b.body, "id"), "DELETE", M{}, nil), 403)
 		f.status(f.req(role, "customers", "POST", M{"name": "无权新增", "phone": "1"}, nil), 403)
-		f.status(f.req(role, "shares", "POST", M{}, nil), 403)
+		f.status(f.req(role, "shares", "POST", M{}, nil), 404)
 	}
 	f.status(f.req("admin", "bookings", "POST", f.booking("bob", M{"makeupArtistId": f.ids["makeup"]}), nil), 409)
 	f.status(f.req("admin", "bookings", "POST", f.booking("bob", M{"assistantIds": []any{f.ids["assistant"]}}), nil), 409)
