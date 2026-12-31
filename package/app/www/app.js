@@ -5,7 +5,7 @@ import {field,input,select,textarea,empty,button,escapeHTML} from './ui.js';
 import { createStaff } from './staff.js';
 import {workRoles,worksAs,canManage,canShoot,createPersonLabels,roleLabel,nameKey,workRoleNames,accessRoleNames,personBusy} from './people.js';
 import { paymentMethodCards, installColorPresets } from './payment-methods.js';
-import { ledgerHTML, ledgerExplanationHTML } from './ledger.js';
+import { ledgerHTML, ledgerExplanationHTML, ledgerScopes } from './ledger.js';
 import { createBookingTags } from './booking-tags.js';
 import { createContracts } from './contracts.js';
 import { createCosts } from './costs.js';
@@ -37,9 +37,9 @@ const shift = (d, n) => { const copy = date(d); copy.setUTCDate(copy.getUTCDate(
 const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
 const roleNames = { admin: '管理员', coordinator: '接待 / 统筹', member:'普通成员', photographer: '摄影师', makeup: '化妆师', assistant: '助理' };
 const statusNames = { pending: '待确认', confirmed: '已确认', completed: '已拍摄', cancelled: '已取消' };
-const viewNames = { dailyIncome:'摄影打野', contracts:'电子合同', workspace: '工作台', revenue: '营业额统计', schedule: '档期日历', customers: '客户管理', media: '客片展示', team: '人员与排班', packages: '套餐与报价', settings: '设置与备份' };
-const subtitles = { dailyIncome:'逐单记收入，或收工后填写当天总额。', contracts:'从已有预约生成合同，模板复用与导出版本留存。', workspace: '待办集中处理，常用工具随手可达。', revenue: '看清工作室的拍摄与收款，也看见每位摄影师的付出。', schedule: '把团队的时间排好，让创作从容发生。', customers: '记住每一份信任，认真对待每一次相遇。', media: '按文件夹整理作品，让拍摄的人与故事相连。', team: '管理工作室人员与角色，用日历安排每一个可约时段。', packages: '把拍摄的价值，清晰地传达给客户。', settings: '管理服务连接、团队协作与数据安全。' };
-let ledgerTab='projects',ledgerMetric='profit',ledgerMonth=Number(today().slice(5,7));
+const viewNames = { contracts:'电子合同', workspace: '工作台', revenue: '营业统计', schedule: '档期日历', customers: '客户管理', media: '客片展示', team: '人员与排班', packages: '套餐与报价', settings: '设置与备份' };
+const subtitles = { contracts:'从已有预约生成合同，模板复用与导出版本留存。', workspace: '待办集中处理，常用工具随手可达。', revenue: '统一查看拍摄项目、摄影打野与实际收退款。', schedule: '把团队的时间排好，让创作从容发生。', customers: '记住每一份信任，认真对待每一次相遇。', media: '按文件夹整理作品，让拍摄的人与故事相连。', team: '管理工作室人员与角色，用日历安排每一个可约时段。', packages: '把拍摄的价值，清晰地传达给客户。', settings: '管理服务连接、团队协作与数据安全。' };
+let ledgerTab='projects',ledgerMetric='profit',ledgerMonth=Number(today().slice(5,7)),revenueScope='all';
 let revenueData, revenueMode='month', revenueFrom=today().slice(0,7)+'-01', revenueTo=revenuePeriodRange('month',today().slice(0,7)).to;
 const compactScreen = window.matchMedia('(max-width: 760px), (max-width: 1024px) and (pointer: coarse)');
 const navIcons = Object.fromEntries([...document.querySelectorAll('.sidebar [data-nav]')].map(button => [button.dataset.nav, button.querySelector('svg').outerHTML]));
@@ -51,7 +51,7 @@ let state, page = 'schedule', anchor = today(), selectedDay = today(), calendarV
 const lunarHTML = day => { const value = lunarDate(day); return value ? `<small class="lunar-date ${value.festival ? 'is-festival' : ''}" title="${esc(value.full)}">${esc(value.label)}</small>` : ''; };
 let syncPromise = null, syncContext = '', calendarViewChosen = false, filtersOpen = false, searchTimer;
 let sessionGeneration=0,polling=null;
-function invalidateLoads(){sessionGeneration++;syncPromise=null;syncContext='';polling=null;revenueData=null;indexedState=null;dataIndex=null;}
+function invalidateLoads(){sessionGeneration++;syncPromise=null;syncContext='';polling=null;revenueData=null;revenueScope='all';indexedState=null;dataIndex=null;}
 let indexedState, dataIndex;
 function indexes() {
   if (indexedState !== state) {
@@ -155,7 +155,7 @@ function render() {
     primary.textContent = actions[page][0]; primary.onclick = actions[page][1];
     primary.hidden = (page === 'team' && !admin()) || (page === 'media' && staff);
     primary.disabled = page === 'schedule' && (!canSchedule() || !photographers().some(p => p.active));
-  } else if(page==='revenue'||page==='dailyIncome'){primary.textContent='＋ 记打野收入';primary.onclick=()=>dailyIncome.edit();}else primary.hidden = true;
+  } else if(page==='revenue'){primary.textContent='＋ 记打野收入';primary.onclick=()=>dailyIncome.edit();}else primary.hidden = true;
   $('#mobile-title').textContent = ({schedule:'档期',customers:'客户',media:'客片'})[page] || viewNames[page];
   $('#mobile-subtitle').textContent = page === 'schedule' ? '摄影档期 · 工作室日程' : '摄影档期 · ' + roleLabel(state.user);
   $('#mobile-avatar').textContent = state.user.name.slice(0, 1);
@@ -164,7 +164,7 @@ function render() {
   let galleryActions=$('#gallery-heading-actions');
   if(!galleryActions){galleryActions=document.createElement('div');galleryActions.id='gallery-heading-actions';primary.before(galleryActions);}
   galleryActions.hidden=page!=='media';galleryActions.innerHTML=page==='media'?gallery.headingActions():'';
-  $('#content').innerHTML = ({ dailyIncome: dailyIncome.html, contracts: contracts.html, revenue: revenueHTML, schedule: scheduleHTML, customers: customersHTML, media: mediaHTML, team: teamHTML, settings: settingsHTML, workspace: () => mobileWorkspaceHTML({state,esc,roleNames,canSchedule:canSchedule(),icons:navIcons,money}), packages: features.packagesHTML })[page]();
+  $('#content').innerHTML = ({ contracts: contracts.html, revenue: revenueHTML, schedule: scheduleHTML, customers: customersHTML, media: mediaHTML, team: teamHTML, settings: settingsHTML, workspace: () => mobileWorkspaceHTML({state,esc,roleNames,canSchedule:canSchedule(),icons:navIcons,money}), packages: features.packagesHTML })[page]();
   if (page === 'schedule') weather.refresh();
   if (page === 'settings') feishuSettings.refresh();
 }
@@ -316,7 +316,7 @@ function staffFields(b) {
 }
 function revenueHTML() {
   if (!canSchedule()) return empty('暂无统计权限','请联系管理员。');
-  return ledgerHTML({state,from:revenueFrom,to:revenueTo,mode:revenueMode,tab:ledgerTab,metric:ledgerMetric,selectedMonth:ledgerMonth,esc,money,name,manager:manager(),teamRows:revenueData?.rows || []});
+  return ledgerHTML({state,from:revenueFrom,to:revenueTo,mode:revenueMode,scope:revenueScope,tab:ledgerTab,metric:ledgerMetric,selectedMonth:ledgerMonth,esc,money,name,manager:manager(),teamRows:revenueData?.rows || []});
 }
 function ledgerPick(kind) {
   if(!manager())return;
@@ -513,8 +513,9 @@ document.addEventListener('click', async event => {
   try {
     if(el.dataset.ledgerExplain){
       const kind=el.dataset.ledgerExplain;if(!canSchedule()||!['cash','profit','received'].includes(kind))return;
-      openEditor(({cash:'收支结余怎么算',profit:'预计利润怎么算',received:'已收金额怎么算'})[kind],ledgerExplanationHTML({state,from:revenueFrom,to:revenueTo,kind,esc,money}),null,'',true);return;
+      openEditor(revenueScope==='daily'?'摄影打野收入怎么算':({cash:'收支结余怎么算',profit:'预计利润怎么算',received:'已收金额怎么算'})[kind],ledgerExplanationHTML({state,from:revenueFrom,to:revenueTo,kind,scope:revenueScope,esc,money}),null,'',true);return;
     }
+    if(el.dataset.ledgerScope){if(!canSchedule()||!Object.hasOwn(ledgerScopes,el.dataset.ledgerScope))return;revenueScope=el.dataset.ledgerScope;render();return;}
     if(el.dataset.ledgerTab){ledgerTab=el.dataset.ledgerTab;render();return;}
     if(el.dataset.ledgerMetric){ledgerMetric=el.dataset.ledgerMetric;render();return;}
     if(el.dataset.ledgerSelectMonth){ledgerMonth=Number(el.dataset.ledgerSelectMonth);render();return;}
@@ -540,7 +541,7 @@ document.addEventListener('click', async event => {
     if (el.hasAttribute('data-close')) { $('#editor').close(); return; }
     if (el.dataset.workTask) { openWorkTask(el.dataset.workTask); return; }
     if (el.dataset.bookingTab) { const key=el.dataset.bookingTab; document.querySelectorAll('[data-booking-pane]').forEach(p=>p.hidden=p.dataset.bookingPane!==key); document.querySelectorAll('[data-booking-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.bookingTab===key))); return; }
-    if (el.dataset.nav) { page = el.dataset.nav; window.scrollTo({top:0,behavior:'instant'}); $('#account-menu').open = false; if (page === 'revenue') await load(); else { render(); if (page === 'media') await gallery.refresh(); } return; }
+    if (el.dataset.nav) { const target=el.dataset.nav;if(target==='dailyIncome')revenueScope='daily';page=target==='dailyIncome'?'revenue':target; window.scrollTo({top:0,behavior:'instant'}); $('#account-menu').open = false; if (page === 'revenue') await load(); else { render(); if (page === 'media') await gallery.refresh(); } return; }
     if (el.dataset.memberMerge && admin()) {
       const ids=el.dataset.memberMerge.split(',').map(id=>state.members.find(m=>m.id===id&&!m.mergedInto)).filter(Boolean).sort((a,b)=>Number(!!b.hasAccount)-Number(!!a.hasAccount)||Number(b.active)-Number(a.active));
       if(ids.length<2){toast('这组人员已处理，请刷新列表');return;}
@@ -601,6 +602,7 @@ document.addEventListener('click', async event => {
       await load();return;
     }
     if (el.hasAttribute('data-calendar-revenue') && canSchedule()) {
+      revenueScope='all';
       revenueMode='month';revenueFrom = anchor.slice(0,7) + '-01';
       const month = date(revenueFrom);
       revenueTo = dayKey(new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth()+1, 0)));
@@ -791,7 +793,7 @@ async function openStat(key) {
  if(busy) return;
  if(key==='revenue') {
   if(!canSchedule()) {toast('当前角色无财务权限');return;}
-  const [start,end]=period(); revenueMode=calendarView==='month'?'month':'custom';revenueFrom=start; revenueTo=shift(end,-1);
+  const [start,end]=period(); revenueScope='all';revenueMode=calendarView==='month'?'month':'custom';revenueFrom=start; revenueTo=shift(end,-1);
   page='revenue'; await load();
   return;
  }

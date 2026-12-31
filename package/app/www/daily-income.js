@@ -71,7 +71,7 @@ export function incomeHistoryHTML(events,{esc,money}){
  return `<section class="income-record-detail"><div class="income-detail-location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><div><small>打野地点</small><h3>${esc(row.location || '未填地点')}</h3></div></div><div class="income-total-card"><span>${esc(row.date)}</span><strong>${esc(money(row.amountCents))}</strong><small>已记录 · 已完成 · 已全款</small></div><dl class="ledger-explanation">${pair('记账成员',name(row.ownerId))}${pair('微信',money(row.wechatCents || 0))}${pair('支付宝',money(row.alipayCents || 0))}</dl><div class="card-actions"><button type="button" class="button primary" data-income-add="${esc(row.id)}">继续记收入</button><button type="button" class="button" data-income-adjust="${esc(row.id)}">更正总额</button><button type="button" class="button" data-income-location="${esc(row.id)}">${row.location?'改地点':'补地点'}</button></div><h3>收入流水</h3><div class="income-event-history">${incomeHistoryHTML(row.events,{esc,money})}</div></section>`;
 }
 export function createDailyIncome({openEditor,api,getState,today,esc,money,name,render,reload,toast}) {
- let month=today().slice(0,7),lastMode='entry',analysisMode='month',lastLocation=null;
+ let lastMode='entry',lastLocation=null;
  const rows=()=>getState()?.dailyIncome || [];
  async function confirmEntry(record,wx,ali){
   const popup=document.createElement('dialog');popup.className='income-subdialog';
@@ -102,11 +102,6 @@ export function createDailyIncome({openEditor,api,getState,today,esc,money,name,
   const popup=document.createElement('dialog');popup.className='income-subdialog';document.body.append(popup);
   function draw(){popup.innerHTML=`<div class="dialog-heading"><h2>打野地点管理</h2><button type="button" data-cancel>×</button></div><div class="income-subdialog-body"><p class="hint">地点颜色统一用于点选；隐藏后保留所有历史记录。</p>${Object.entries(catalog()).map(([name,row])=>`<div class="place-manager-row"><strong style="color:${readableColor(color(name))}">${esc(name)}${row.archived?'（已隐藏）':''}</strong>${canManage()?`<span><button type="button" class="link-button" data-term="update" data-name="${esc(name)}">修改</button><button type="button" class="link-button" data-term="${row.archived?'restore':'hide'}" data-name="${esc(name)}">${row.archived?'恢复':'隐藏'}</button></span>`:''}</div>`).join('') || '<p class="hint">暂无地点，点击添加开始。</p>'}</div>`;popup.querySelector('[data-cancel]').onclick=()=>popup.close();popup.querySelectorAll('[data-term]').forEach(button=>button.onclick=()=>termDialog(button.dataset.term,button.dataset.name,()=>{draw();after();}));}
   popup.addEventListener('close',()=>popup.remove(),{once:true});draw();popup.showModal();
- }
- function html(){
-  const current=rows().filter(row=>row.date.startsWith(analysisMode==='year'?month.slice(0,4):month)),total=key=>current.reduce((sum,row)=>sum+(row[key] || 0),0);
-  const scope=['admin','coordinator'].includes(getState().user.role)?'工作室收入':'本人收入';
-  return `<div class="income-page"><section class="panel income-overview"><div class="income-overview-heading"><div><span class="income-eyebrow">${scope}</span><h2>收入总览</h2></div><button type="button" class="button primary" data-income-new>＋ 记收入</button></div><div class="segmented income-analysis-period" aria-label="地点统计周期"><button type="button" data-income-period="month" class="${analysisMode==='month'?'active':''}" aria-pressed="${analysisMode==='month'}">按月</button><button type="button" data-income-period="year" class="${analysisMode==='year'?'active':''}" aria-pressed="${analysisMode==='year'}">按年</button></div><div class="income-month-control"><span>${analysisMode==='year'?'查看年份':'查看月份'}</span>${analysisMode==='year'?`<input type="number" id="income-year" aria-label="查看收入年份" value="${esc(month.slice(0,4))}" min="2000" max="2199" step="1">`:`<input type="month" id="income-month" aria-label="查看收入月份" value="${esc(month)}" min="2000-01" max="2199-12">`}</div><div class="income-total-card"><span>${analysisMode==='year'?esc(month.slice(0,4))+'年':esc(month.replace('-','年'))+'月'} · 总收入</span><strong>${esc(money(total('amountCents')))}</strong><small>不用建预约，直接记录收入</small></div><div class="income-channel-grid"><div class="income-channel-card income-wechat"><span><i aria-hidden="true"></i>微信收入</span><strong>${esc(money(total('wechatCents')))}</strong></div><div class="income-channel-card income-alipay"><span><i aria-hidden="true"></i>支付宝收入</span><strong>${esc(money(total('alipayCents')))}</strong></div></div><p class="income-overview-note">已计入营业统计，预约里已记过的收入无需重复填写。</p></section>${incomeLocationStatsHTML(current,{esc,money})}<section class="panel income-history"><div class="income-history-heading"><h2>每日记录</h2><small>${new Set(current.map(row=>row.date)).size} 天 · ${current.length} 份记录</small></div>${dailyIncomeRowsHTML(current,{esc,money,name})}</section></div>`;
  }
  function edit(existing=null,initialMode=null){
   if(!canShoot(getState()?.user))return;
@@ -161,8 +156,7 @@ export function createDailyIncome({openEditor,api,getState,today,esc,money,name,
   bindPicker(form,prefill);prefill();
  }
  document.addEventListener('click',event=>{
-  const target=event.target.closest('[data-income-new],[data-income-edit],[data-income-view],[data-income-add],[data-income-adjust],[data-income-location],[data-income-period],[data-income-event]');if(!target)return;
-  if(target.dataset.incomePeriod){if(['month','year'].includes(target.dataset.incomePeriod)){analysisMode=target.dataset.incomePeriod;render();}return;}
+  const target=event.target.closest('[data-income-new],[data-income-edit],[data-income-view],[data-income-add],[data-income-adjust],[data-income-location],[data-income-event]');if(!target)return;
   const id=target.dataset.incomeEdit || target.dataset.incomeView || target.dataset.incomeAdd || target.dataset.incomeAdjust || target.dataset.incomeLocation || target.dataset.incomeRow,row=id?rows().find(row=>row.id===id):null;if(id&&!row)return;
   if(target.dataset.incomeEvent){
    const entry=incomeCalendarEntries([row]).find(entry=>entry.eventId===target.dataset.incomeEvent);if(!entry)return;
@@ -189,9 +183,5 @@ export function createDailyIncome({openEditor,api,getState,today,esc,money,name,
   }
   edit(row);
  });
- document.addEventListener('change',event=>{
-  if(event.target.id==='income-month' && /^(20\d{2}|21\d{2})-(0[1-9]|1[0-2])$/.test(event.target.value)){month=event.target.value;render();}
-  if(event.target.id==='income-year' && /^(20\d{2}|21\d{2})$/.test(event.target.value)){month=event.target.value+month.slice(4);render();}
- });
- return {html,edit};
+ return {edit};
 }

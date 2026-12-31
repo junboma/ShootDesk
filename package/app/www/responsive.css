@@ -14,6 +14,12 @@ main>header{gap:16px}.header-right{gap:clamp(10px,1.4vw,20px)}
 .toolbar>input,.toolbar>select{min-width:0}.filters input{max-width:100%}
 .table-wrap,.table-scroll,.board-scroll{min-width:0;max-width:100%;overscroll-behavior-x:contain}
 .table-wrap,.table-scroll{overflow-x:auto}footer{flex-wrap:wrap}
+.customer-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-top:1px solid var(--line);min-width:0}
+.customer-pagination>p{margin:0;font-size:12px;line-height:1.6}
+.customer-pagination-controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;min-width:0}
+.customer-pagination-controls>.button{min-width:0;min-height:44px;padding:8px 12px;white-space:nowrap}
+.customer-page-state{text-align:center;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+@container(max-width:480px){.customer-pagination{flex-direction:column;align-items:stretch;padding:14px 12px;gap:8px}.customer-pagination-controls{width:100%;gap:8px}}
 #editor:not(.booking-simple):not(.booking-grouped){width:min(880px,calc(100vw - 40px))}
 #editor:not(.booking-simple):not(.booking-grouped):has(.picker-heading){width:min(1040px,calc(100vw - 48px))}
 
@@ -153,11 +159,13 @@ main>header{gap:16px}.header-right{gap:clamp(10px,1.4vw,20px)}
 .gallery-current-folder svg{width:19px;height:19px;flex-shrink:0}.gallery-current-folder>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gallery-panel>.photo-grid{margin-top:20px;margin-bottom:0}
 /* Keep scheduling controls on one desktop row; the person picker stays bounded. */
-.staff-calendar>.phone-calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:nowrap;padding:18px 20px}
+.staff-calendar>.phone-calendar-toolbar{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:16px;flex-wrap:nowrap;padding:18px 20px}
 .staff-calendar .phone-calendar-top{display:flex;align-items:center;gap:14px;flex:0 0 auto;min-width:0}
 .staff-calendar .phone-month-navigation{min-width:0}.staff-calendar .phone-month-navigation h2{white-space:nowrap}
-.staff-calendar .team-calendar-person{display:flex;align-items:center;justify-content:flex-end;flex:0 1 440px;gap:12px;min-width:0;margin:0}
-.staff-calendar .team-calendar-person select{flex:1 1 200px;width:auto;min-width:140px;max-width:280px;min-height:44px}
+.staff-calendar .team-calendar-person{display:flex;align-items:stretch;justify-content:flex-end;flex:0 1 440px;flex-wrap:nowrap;gap:12px;min-width:0;margin:0}
+.staff-calendar .team-calendar-person :is(select,.ui-picker-trigger){flex:1 1 200px;width:auto;min-width:0;max-width:280px;min-height:44px}
+.staff-calendar .team-calendar-person>.ui-picker-trigger{line-height:1.4}
+.staff-calendar .team-calendar-person>.ui-picker-trigger>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .staff-calendar .team-calendar-person>.button{flex:0 0 auto;min-height:44px;white-space:nowrap}
 .person-work-roles{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:row;flex-wrap:wrap;gap:12px 22px;min-width:0}
 .person-work-roles legend{padding:0 6px;color:var(--ink)}.person-work-roles .staff-choice{display:flex;align-items:center;gap:8px;min-height:36px;margin:0}
@@ -166,7 +174,7 @@ main>header{gap:16px}.header-right{gap:clamp(10px,1.4vw,20px)}
  .gallery-album-controls .gallery-selection-actions{width:100%;margin-left:0;padding-top:12px;border-top:1px solid var(--line);justify-content:flex-end}
  .staff-calendar>.phone-calendar-toolbar{flex-wrap:wrap;gap:12px}
  .staff-calendar .team-calendar-person{flex:1 1 100%;justify-content:space-between}
- .staff-calendar .team-calendar-person select{max-width:none}
+ .staff-calendar .team-calendar-person :is(select,.ui-picker-trigger){max-width:none}
 }
 @container(max-width:480px){
  .gallery-panel .gallery-album-header{gap:12px;align-items:flex-start;flex-wrap:wrap;padding-bottom:14px}
@@ -180,8 +188,9 @@ main>header{gap:16px}.header-right{gap:clamp(10px,1.4vw,20px)}
  .gallery-album-controls .button{padding-inline:10px}
  .staff-calendar>.phone-calendar-toolbar{padding:14px;gap:12px}
  .staff-calendar .phone-calendar-top{width:100%;justify-content:space-between;gap:8px}
- .staff-calendar .team-calendar-person{gap:8px;flex-wrap:wrap}
- .staff-calendar .team-calendar-person select{min-width:0;flex:1 1 150px}
+ .staff-calendar .team-calendar-person{gap:8px}
+ .staff-calendar .team-calendar-person :is(select,.ui-picker-trigger){min-width:0;flex:1 1 0}
+ .staff-calendar .team-calendar-person>[data-team-rules]{padding-inline:10px;font-size:12px}
 }
 /* Personnel views keep navigation close to the calendar, with a clear selected state. */
 main:has(.team-workspace)>.page-heading{padding-block:18px 14px}
