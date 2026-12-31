@@ -21,7 +21,7 @@ import { createTeam } from './team.js';
 import { createGallery } from './gallery.js';
 import { createFeatures } from './features.js';
 import { createEditorSession } from './editor-session.js';
-import { createApiClient } from './api-client.js';
+import { createApiClient,createBackupDownload } from './api-client.js';
 import { dayIncomeSummary, incomeCalendarCounts, calendarCountLabel, revenuePeriodRange, revenuePeriodHTML, calendarMonthSummaryHTML, calendarStatusMatches, calendarStatusHTML, calendarTagsHTML, mobileCalendarHTML, mobileAgendaHTML, mobileWorkspaceHTML, mobileRevenueHTML } from './mobile.js';
 import { deliveryNames, deadlineFieldsHTML, readDeadlines, bookingDuration, reusableBooking, scheduleFocusHTML, bookingDetailHTML, paymentTotals } from './booking-view.js';
 import { incomeCalendarEntries, createDailyIncome, createOptions, dailyIncomeRowsHTML, paymentMethodName } from './daily-income.js';
@@ -77,6 +77,7 @@ const color = id => /^#[0-9a-f]{6}$/i.test(person(id)?.color ?? '') ? person(id)
 function toast(message) { const el=$('#toast');el.textContent=message;el.hidden=false;if(el.showPopover){el.setAttribute('popover','manual');if(el.matches(':popover-open'))el.hidePopover();el.showPopover();}else([...document.querySelectorAll('dialog[open]')].at(-1) || document.body).append(el);clearTimeout(timer);timer=setTimeout(()=>{if(el.hidePopover&&el.matches(':popover-open'))el.hidePopover();el.hidden=true;},3500); }
 function showError(message) { $('#error').textContent = message; $('#error').hidden = false; }
 const api = createApiClient({base:BASE,getState:()=>state,setState:value=>{state=value;},getSession:()=>sessionGeneration,editor,getBusy:()=>busy,notify:toast,onUnauthorized:()=>auth.show(),esc});
+const downloadBackup=createBackupDownload({base:BASE,getSession:()=>sessionGeneration,onUnauthorized:()=>auth.show()});
 async function load(silent = false) {
   const generation=sessionGeneration;
   const context = page === 'revenue' ? `revenue:${revenueFrom}:${revenueTo}` : 'state';
@@ -511,6 +512,13 @@ function confirmEditor(title, description, action) {
 document.addEventListener('click', async event => {
   const el = event.target.closest('button, [data-nav], [data-month-day]'); if (!el || busy) return;
   try {
+    if(el.hasAttribute('data-backup-download')){
+      if(!admin())return;const generation=sessionGeneration;el.disabled=true;
+      try{const {blob,filename}=await downloadBackup();if(generation!==sessionGeneration)return;const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);toast('备份下载已开始');}
+      catch(error){if(generation===sessionGeneration&&!error.staleSession)showError(error.message);}
+      finally{if(el.isConnected)el.disabled=false;}
+      return;
+    }
     if(el.dataset.ledgerExplain){
       const kind=el.dataset.ledgerExplain;if(!canSchedule()||!['cash','profit','received'].includes(kind))return;
       openEditor(revenueScope==='daily'?'摄影打野收入怎么算':({cash:'收支结余怎么算',profit:'预计利润怎么算',received:'已收金额怎么算'})[kind],ledgerExplanationHTML({state,from:revenueFrom,to:revenueTo,kind,scope:revenueScope,esc,money}),null,'',true);return;
@@ -674,11 +682,13 @@ document.addEventListener('change', async event => {
   if (el.id === 'photographer-filter') { photographerFilter = el.value; render(); }
   if (el.id === 'status-filter') { calendarDayDetails = false; statusFilter = el.value; render(); }
   if (el.id === 'restore-file' && el.files[0]) {
+    const generation=sessionGeneration;
     try {
       const file = el.files[0]; if (file.size > 100 * 1024 * 1024) throw new Error('备份文件超过 100 MB 限制');
       const backup = JSON.parse(await file.text());
+      if(generation!==sessionGeneration)return;
       confirmEditor('恢复工作室备份', `恢复将覆盖当前团队、客户、预约和作品关联。当前 ${state.bookings.length} 条预约将被替换。请先导出当前数据；原始照片不受影响。`, () => api('restore', 'POST', { backup, confirm: '恢复备份' }));
-    } catch (error) { showError('无法读取备份：' + error.message); }
+    } catch (error) { if(generation===sessionGeneration)showError('无法读取备份：' + error.message); }
     el.value = '';
   }
 });
@@ -762,7 +772,7 @@ const weather = createWeather({ api, getState:()=>state, esc, today, openEditor,
 const preparation = createPreparation({api,openEditor,field,input,select,textarea,esc,imageControls:features.imageControls,name,customer,money});
 const maps=createMaps({getState:()=>state,api,openEditor,field,input,esc,admin,toast,editor});
 const gallery = createGallery({getState:()=>state,api,openEditor,field,input,select,textarea,esc,toast,reload:load,manager,admin,render,ownMedia,maps,editor});
-const team=createTeam({getState:()=>state,api,openEditor,field,input,esc,render,manager,admin,person,today,shift,dayKey,toast,reload:load,weatherIcon:day=>weather.icon(day)});
+const team=createTeam({getState:()=>state,api,openEditor,field,input,esc,render,manager,admin,person,today,shift,dayKey,toast,reload:load,editor,weatherIcon:day=>weather.icon(day)});
 const staffCenter=createStaff({api,getState:()=>state,openEditor,field,input,select,textarea,esc,reload:load,toast,manager,admin});
 const feishuSettings=createFeishuSettings({api,getState:()=>state,active:()=>page==='settings',openEditor,field,input,esc,reload:load,toast,openCenter:staffCenter.center,configureSync:staffCenter.configureSync});
 const auth=createAuth({onLogin:()=>{invalidateLoads();return load();},onLogout:()=>{invalidateLoads();gallery.resetSession();state=null;editor.reset();$('#quick-customer').close();$('#mobile-create-sheet').close();$('#account-menu').open=false;$('#content').innerHTML='';$('#profile').textContent='尚未登录';}});

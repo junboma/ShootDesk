@@ -1,10 +1,12 @@
+import {resetDialogSessions} from './dialog-session.js';
+
 export function createAuth({onLogin,onLogout}) {
  const base='/app/shootdesk',holder=document.createElement('section');holder.className='auth-screen';holder.hidden=true;document.body.append(holder);
  let setup=false,working=false;
  const esc=v=>String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  async function request(route,payload){const response=await fetch(base+'/api/auth/'+route,{method:payload===undefined?'GET':'POST',headers:{'Content-Type':'application/json','X-ShootDesk-Request':'1'},credentials:'same-origin',body:payload===undefined?undefined:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw Error(data.error || '请求失败');return data;}
  async function show(){
-  document.body.classList.add('is-locked');holder.hidden=false;document.querySelector('#editor')?.close();onLogout();
+  resetDialogSessions(onLogout);document.body.classList.add('is-locked');holder.hidden=false;
   try {const status=await request('status');setup=status.setupRequired;draw(status.existingData,status.canSetup!==false);} catch(e){holder.innerHTML=`<div class="auth-card"><h1>无法连接工作室</h1><p>${esc(e.message)}</p><button class="button" data-auth-retry>重试</button></div>`;holder.querySelector('button').onclick=show;}
  }
  function draw(existing=false,canSetup=true){

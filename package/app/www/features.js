@@ -1,3 +1,4 @@
+import {dialogSession} from './dialog-session.js';
 import { colorVariables, readableColor } from './payment-methods.js';
 import { renderPackagePosters } from './poster.js';
 export function feishuDocumentURL(raw) {
@@ -34,8 +35,11 @@ export function avatarCropRect(width,height,zoom=1,x=0,y=0) {
 }
 async function cropCustomerAvatar(source) {
   if(source instanceof Blob && (!['image/jpeg','image/png','image/webp'].includes(source.type) || source.size>20*1024*1024)) throw Error('请选择 20 MB 内的 JPEG、PNG 或 WebP 图片');
+  const active=dialogSession();
   const blob=source instanceof Blob?source:await (await fetch(source)).blob();
+  if(!active())return null;
   const bitmap=await createImageBitmap(blob);
+  if(!active()){bitmap.close();return null;}
   const popup=document.createElement('dialog');popup.className='avatar-crop-dialog';
   popup.innerHTML='<form><div class="dialog-heading"><h2>调整头像</h2><button type="button" data-crop-cancel aria-label="关闭裁剪">×</button></div><canvas width="512" height="512" aria-label="拖动照片调整头像位置" tabindex="0"></canvas><p class="hint">拖动照片，让人物居中；也可用方向键微调。</p><label class="field">缩放<input type="range" min="1" max="4" step="0.01" value="1" aria-label="头像缩放"></label><div class="dialog-actions"><button type="button" class="button" data-crop-cancel>取消</button><button type="submit" class="button primary">使用头像</button></div></form>';
   document.body.append(popup);
@@ -48,7 +52,7 @@ async function cropCustomerAvatar(source) {
   slider.oninput=()=>{zoom=Number(slider.value);draw();};
   popup.querySelectorAll('[data-crop-cancel]').forEach(button=>button.onclick=()=>popup.close());
   popup.querySelector('form').onsubmit=event=>{event.preventDefault();result=canvas.toDataURL('image/jpeg',.9);popup.close();};
-  try {return await new Promise(resolve=>{popup.addEventListener('close',()=>resolve(result),{once:true});popup.showModal();draw();canvas.focus();});}
+  try {return await new Promise(resolve=>{popup.addEventListener('close',()=>resolve(active()?result:null),{once:true});popup.showModal();draw();canvas.focus();});}
   finally{bitmap.close();popup.remove();}
 }
 export function createFeatures(ctx) {
@@ -83,6 +87,7 @@ export function createFeatures(ctx) {
   function manageCustomerTerms(kind, onChange = () => {}) {
     if (!manager()) return;
     const label = kind==='source'?'来源':kind==='style'?'风格标签':kind==='service'?'常用服务':'客户标签', popup=document.createElement('dialog');
+    const active=dialogSession(popup);
     popup.className='customer-terms-dialog'; document.body.append(popup);
     let editing=null;
     const count=name=>getState().customers.filter(c=>kind==='source'?c.source===name:(kind==='style'?c.visualStyles:kind==='service'?serviceValues(c):c.tags)?.includes(name)).length;
@@ -93,10 +98,10 @@ export function createFeatures(ctx) {
       popup.querySelector('[data-terms-back]')?.addEventListener('click',()=>{editing=null;paint();});
       popup.querySelectorAll('[data-term-action]').forEach(button=>button.onclick=()=>{editing={name:button.dataset.termName,action:button.dataset.termAction};paint();});
       popup.querySelector('form')?.addEventListener('submit',async event=>{
-        event.preventDefault(); const data=new FormData(event.target), change={kind,...editing,target:data.get('target') || '',color:data.get('color') || ''};
+        event.preventDefault();if(!active())return; const data=new FormData(event.target), change={kind,...editing,target:data.get('target') || '',color:data.get('color') || ''};
         const save=event.target.querySelector('[type=submit]'); save.disabled=true;
-        try { await api('customer-taxonomy','POST',change); await reload(); onChange(change); editing=null; paint(); }
-        catch(error){popup.querySelector('[data-terms-error]').textContent=error.message;save.disabled=false;}
+        try { await api('customer-taxonomy','POST',change);if(!active())return; await reload();if(!active())return; onChange(change); editing=null; paint(); }
+        catch(error){if(!active())return;popup.querySelector('[data-terms-error]').textContent=error.message;save.disabled=false;}
       });
     }
     popup.addEventListener('close',()=>popup.remove(),{once:true}); paint();popup.showModal();

@@ -17,6 +17,7 @@ import (
 )
 
 const prefix = "/app/shootdesk"
+const maxRestoreBytes int64 = 100 * 1024 * 1024
 
 type App struct {
 	Store         *Store
@@ -155,8 +156,10 @@ func (a *App) private() http.Handler {
 				return
 			case "/api/backup":
 				requireAdmin(u)
+				data := recoverableBackupJSON(a.Images.backup(st))
 				w.Header().Set("Content-Disposition", `attachment; filename="shootdesk-backup.json"`)
-				send(w, 200, a.Images.backup(st))
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				_, _ = w.Write(data)
 				return
 			}
 			parts := strings.Split(strings.TrimPrefix(route, "/api/"), "/")
@@ -209,7 +212,7 @@ func (a *App) private() http.Handler {
 		}
 		limit := int64(20 * 1024 * 1024)
 		if route == "/api/restore" {
-			limit = 100 * 1024 * 1024
+			limit = maxRestoreBytes
 		}
 		var payload M
 		if streamUpload {
@@ -285,6 +288,9 @@ func (a *App) private() http.Handler {
 		}
 		if result.notificationSkipped {
 			response["warning"] = "业务已保存，但通知队列已满，本次未发送通知，请联系管理员处理"
+		}
+		if result.warning != "" {
+			response["warning"] = strings.TrimSpace(s(response, "warning") + " " + result.warning)
 		}
 		if result.id != "" {
 			response["id"] = result.id
@@ -386,21 +392,7 @@ func (a *App) mutate(st *State, u User, route, method string, b M) string {
 		}
 
 	case "restore":
-		if method == "POST" && rid == "" {
-			requireAdmin(u)
-			a.Store.requireGalleryReady()
-			if s(b, "confirm") != "恢复备份" {
-				fail(400, "请确认恢复备份")
-			}
-			restored := validateBackup(b["backup"])
-			a.Images.restore(restored, obj(b["backup"])["imageFiles"])
-			must(writeAtomic(filepath.Join(a.Store.dir, "studio.pre-restore.json"), []byte(jsonText(a.Images.backup(*st)))))
-			for _, share := range restored.Shares {
-				share["revoked"] = true
-			}
-			*st = restored
-			return ""
-		}
+		// Restoration also returns a recovery warning through applyWebChange.
 	case "settings":
 		if method == "PATCH" && rid == "" {
 			requireAdmin(u)

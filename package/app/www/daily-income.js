@@ -1,3 +1,4 @@
+import {dialogSession} from './dialog-session.js';
 import {canShoot} from './people.js';
 import { colorVariables, readableColor } from './payment-methods.js';
 export const paymentMethodName = method => ({wechat:'微信',alipay:'支付宝',unknown:'未记录'})[method] || '未记录';
@@ -77,7 +78,8 @@ export function createDailyIncome({openEditor,api,getState,today,esc,money,name,
   const popup=document.createElement('dialog');popup.className='income-subdialog';
   popup.innerHTML=`<div class="dialog-heading"><h2>已有日总额，如何处理本单？</h2></div><div class="income-subdialog-body"><div class="income-setting-note"><span>当前总收入 ${esc(money(record.amountCents))}</span><strong>本单 ${esc(money(wx+ali))}</strong><p>合并后 ${esc(money(record.amountCents+wx+ali))}。若本单已包含在之前的总额里，请丢弃本次录入。</p></div><button type="button" class="button primary" data-merge>合并计入总额</button><button type="button" class="button" data-discard>丢弃本次，不计入</button><p class="hint">丢弃仅放弃本次未保存的输入，已有金额和历史保持不变。</p></div>`;
   document.body.append(popup);
-  return new Promise(resolve=>{let choice='cancel';popup.querySelector('[data-merge]').onclick=()=>{choice='merge';popup.close();};popup.querySelector('[data-discard]').onclick=()=>{choice='discard';popup.close();};popup.addEventListener('close',()=>{popup.remove();resolve(choice);},{once:true});popup.showModal();});
+  const sameSession=dialogSession();
+  return new Promise(resolve=>{let choice='cancel';popup.querySelector('[data-merge]').onclick=()=>{choice='merge';popup.close();};popup.querySelector('[data-discard]').onclick=()=>{choice='discard';popup.close();};popup.addEventListener('close',()=>{popup.remove();resolve(sameSession()?choice:'cancel');},{once:true});popup.showModal();});
  }
  const catalog=()=>{const out={...(getState()?.settings?.incomePlaces || {})};for(const row of rows())if(row.location&&!Object.hasOwn(out,row.location))out[row.location]={color:'#9a7949'};return out;};
  const color=name=>/^#[0-9a-f]{6}$/i.test(catalog()[name]?.color || '')?catalog()[name].color:'#9a7949';
@@ -92,11 +94,11 @@ export function createDailyIncome({openEditor,api,getState,today,esc,money,name,
   form.querySelector('[data-place-manage]').onclick=()=>manageTerms(()=>{draw();onChange();});draw();
  }
  function termDialog(action,name='',after=()=>{}){
-  const popup=document.createElement('dialog');popup.className='income-subdialog';
+  const popup=document.createElement('dialog'),active=dialogSession(popup);popup.className='income-subdialog';
   const titles={create:'添加打野地点',update:'修改地点',hide:'隐藏地点',restore:'恢复地点'};
   popup.innerHTML=`<form><div class="dialog-heading"><h2>${titles[action]}</h2><button type="button" data-cancel>×</button></div><div class="income-subdialog-body">${['hide','restore'].includes(action)?`<div class="income-setting-note"><strong>${esc(name)}</strong><p>仅${action==='hide'?'隐藏':'恢复'}点选入口，历史收入、地点排行和金额保持不变。</p></div>`:`<label class="field">地点名称<input name="target" value="${esc(name)}" maxlength="120" required></label><label class="field">地点颜色<input type="color" name="color" value="${color(name)}"></label><p class="hint">改名同步历史地点，金额不变；不会自动合并同日收入。</p>`}<p data-place-error class="banner error" hidden></p></div><div class="dialog-actions"><button type="button" class="button" data-cancel>取消</button><button type="submit" class="button primary">保存</button></div></form>`;
   document.body.append(popup);popup.addEventListener('close',()=>popup.remove(),{once:true});popup.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>popup.close());
-  popup.querySelector('form').onsubmit=async event=>{event.preventDefault();const data=new FormData(event.target),target=String(data.get('target') || name).trim(),save=popup.querySelector('[type=submit]');save.disabled=true;try{await api('income-places','POST',{action,name:action==='create'?target:name,target,color:data.get('color') || color(name)});await reload();popup.close();after(target);}catch(error){const box=popup.querySelector('[data-place-error]');box.hidden=false;box.textContent=error.message;save.disabled=false;}};popup.showModal();
+  popup.querySelector('form').onsubmit=async event=>{event.preventDefault();if(!active())return;const data=new FormData(event.target),target=String(data.get('target') || name).trim(),save=popup.querySelector('[type=submit]');save.disabled=true;try{await api('income-places','POST',{action,name:action==='create'?target:name,target,color:data.get('color') || color(name)});if(!active())return;await reload();if(!active())return;popup.close();after(target);}catch(error){if(!active())return;const box=popup.querySelector('[data-place-error]');box.hidden=false;box.textContent=error.message;save.disabled=false;}};popup.showModal();
  }
  function manageTerms(after){
   const popup=document.createElement('dialog');popup.className='income-subdialog';document.body.append(popup);

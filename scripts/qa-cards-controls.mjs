@@ -37,6 +37,8 @@ const browser=await chromium.launch({headless:true}),errors=[],results=[];
 const output=process.env.SHOOTDESK_QA_OUTPUT||path.join(os.tmpdir(),'shootdesk-ui-064');fs.mkdirSync(output,{recursive:true});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:950}});page.on('pageerror',error=>errors.push(error.message));
+ // The fixture's 16:00 shoot must remain upcoming even when QA runs at night.
+ await page.clock.setFixedTime(new Date(day+'T08:00:00+08:00'));
  await page.goto(`http://127.0.0.1:${server.address().port}/app/shootdesk/`);await page.locator('#profile .avatar').waitFor();
  for(const width of [320,360,390,430,768,1280]){
   await page.setViewportSize({width,height:950});

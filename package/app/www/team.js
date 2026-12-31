@@ -20,7 +20,7 @@ export function applyWorkPeriod(rows,key) {
  if(key==='all')return [{start:period.start,end:period.end}];
  return [...merged,{start:period.start,end:period.end}].sort((a,b)=>a.start.localeCompare(b.start)).reduce((out,row)=>{const last=out.at(-1);if(last && row.start<=last.end)last.end=last.end>row.end?last.end:row.end;else out.push({...row});return out;},[]);
 }
-export function createTeam({getState,api,openEditor,field,input,esc,render,manager,admin,person,today,shift,dayKey,reload,toast,weatherIcon=()=>''}) {
+export function createTeam({getState,api,openEditor,field,input,esc,render,manager,admin,person,today,shift,dayKey,reload,toast,editor,weatherIcon=()=>''}) {
  const roles={admin:'管理员',coordinator:'接待 / 统筹',photographer:'摄影师',makeup:'化妆师',assistant:'助理'},weekdays=[1,2,3,4,5,6,0],labels=['日','一','二','三','四','五','六'];
  let tab='schedule',selected='',month=today().slice(0,7)+'-01',query='';
  const state=()=>getState(),crew=()=>state().members.filter(m=>workRoles(m).length>0);
@@ -71,7 +71,7 @@ export function createTeam({getState,api,openEditor,field,input,esc,render,manag
    const availability=structuredClone(person(m.id).availability);availability.overrides=availability.overrides.filter(o=>o.date!==day);availability.overrides.push({date:day,slots:readRanges(document.querySelector('.team-date-ranges'))});availability.overrides.sort((a,b)=>a.date.localeCompare(b.date));await saveAvailability(m,availability);
   }:null,can&&m.availability.overrides.some(o=>o.date===day)?'<button type="button" class="button small" data-team-default>恢复默认规则</button>':'',!can);
   if(!can)document.querySelectorAll('.team-date-ranges input,.team-date-ranges button').forEach(el=>el.disabled=true);
-  document.querySelector('[data-team-default]')?.addEventListener('click',async()=>{try{const availability=structuredClone(person(m.id).availability);availability.overrides=availability.overrides.filter(o=>o.date!==day);await saveAvailability(m,availability);document.querySelector('#editor').close();await reload();}catch(e){toast(e.message);}});
+  document.querySelector('[data-team-default]')?.addEventListener('click',()=>editor.run(async()=>{const availability=structuredClone(person(m.id).availability);availability.overrides=availability.overrides.filter(o=>o.date!==day);await saveAvailability(m,availability);}));
  }
  const readRanges=holder=>[...holder.querySelectorAll('.team-time-range')].map(row=>({start:row.querySelector('[data-team-start]').value,end:row.querySelector('[data-team-end]').value}));
  function rulesEditor(){

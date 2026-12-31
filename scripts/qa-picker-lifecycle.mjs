@@ -9,7 +9,7 @@ const html=`<!doctype html><meta charset="utf-8"><body><form id="form"><fieldset
 const server=http.createServer((req,res)=>{
  const name=req.url.slice(1);
  if(!name){res.setHeader('Content-Type','text/html;charset=utf-8');return res.end(html);}
- if(!['control-pickers.js','ui.js'].includes(name)){res.writeHead(404);return res.end();}
+ if(!['control-pickers.js','dialog-session.js','ui.js'].includes(name)){res.writeHead(404);return res.end();}
  res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join('package/app/www',name)));
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));

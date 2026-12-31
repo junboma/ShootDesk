@@ -1,3 +1,4 @@
+import {dialogSession} from './dialog-session.js';
 import { detailInfoHTML } from './preparation.js';
 import { colorVariables, readableColor } from './payment-methods.js';
 export const costCategories = ['场地费', '门票', '饮品餐食', '器材租赁', '外援摄影师', '化妆师', '助理', '交通停车', '道具服装', '其他'];
@@ -64,18 +65,18 @@ export function createCosts({api, getState, openEditor, esc, money, getBusy, toa
   const options=()=>({types:types(),canManage:manager()});
   function refreshShortcuts(){for(const root of document.querySelectorAll('[data-cost-fields]')){root.querySelector('[data-cost-shortcuts]').innerHTML=costShortcutsHTML(types(),esc);paint(root);root.dispatchEvent(new Event('draft-change',{bubbles:true}));}}
   function manageCostType(action,name='',after){
-    const popup=document.createElement('dialog');popup.className='cost-type-dialog';
+    const popup=document.createElement('dialog'),active=dialogSession(popup);popup.className='cost-type-dialog';
     const names=costTypeChoices(types()),labels={create:'新增成本分类',update:'修改分类',merge:'合并分类',delete:'删除分类',restore:'恢复分类'};
     const count=(getState().bookings || []).reduce((sum,b)=>sum+(b.costs || []).filter(row=>row.category===name).length,0);
     popup.innerHTML=`<form><div class="dialog-heading"><h2>${labels[action]}</h2><button type="button" data-cancel aria-label="关闭">×</button></div>${action!=='create'?`<p>${esc(name)} · ${count} 项历史成本</p>`:''}${action==='delete'?'<p class="hint">从快捷选项中移除此分类，已有成本记录保留原分类、金额和已付 / 待付状态，可随时恢复分类。</p>':action==='restore'?'<p class="hint">恢复后可再次在成本快捷选项中选择。</p>':action==='merge'?`<p class="hint">只统一分类名称，不合并成本明细或改变金额。</p><label class="field">合并到<select name="target" required>${names.filter(value=>value!==name).map(value=>`<option value="${esc(value)}">${esc(value)}</option>`).join('')}</select></label>`:`<label class="field">分类名称<input name="target" required maxlength="40" value="${esc(name)}"></label><label class="field">颜色<input name="color" type="color" value="${costCategoryColor(name || '自定义',types())}"></label>`}<p class="hint" data-error></p><div class="dialog-actions"><button type="button" class="button" data-cancel>取消</button><button type="submit" class="button primary">${action==='delete'?'确认删除':'保存'}</button></div></form>`;
     document.body.append(popup);popup.addEventListener('close',()=>popup.remove(),{once:true});popup.querySelectorAll('[data-cancel]').forEach(button=>button.onclick=()=>popup.close());
     popup.querySelector('form').onsubmit=async event=>{
-      event.preventDefault();const data=new FormData(event.target),target=String(data.get('target') || '').trim(),button=popup.querySelector('[type=submit]');button.disabled=true;
+      event.preventDefault();if(!active())return;const data=new FormData(event.target),target=String(data.get('target') || '').trim(),button=popup.querySelector('[type=submit]');button.disabled=true;
       try{
-        await api('cost-types','POST',{action,name:action==='create'?target:name,target,color:data.get('color') || ''});await reload();
+        await api('cost-types','POST',{action,name:action==='create'?target:name,target,color:data.get('color') || ''});if(!active())return;await reload();if(!active())return;
         if((action==='update' || action==='merge') && name!==target)for(const input of document.querySelectorAll('[name=costCategory]'))if(input.value===name)input.value=target;
         refreshShortcuts();popup.close();after?.();
-      }catch(error){popup.querySelector('[data-error]').textContent=error.message;button.disabled=false;}
+      }catch(error){if(!active())return;popup.querySelector('[data-error]').textContent=error.message;button.disabled=false;}
     };popup.showModal();
   }
   function manageCostTypes(){

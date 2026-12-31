@@ -1,3 +1,4 @@
+import {dialogSession} from './dialog-session.js';
 export const contractFieldLabels = {
  partyA:'甲方姓名 / 名称',partyAType:'甲方主体类型',addressA:'甲方地址（选填）',contactA:'甲方联系方式',
  partyB:'乙方姓名 / 名称',partyBType:'乙方主体类型',addressB:'乙方地址（选填）',contactB:'乙方联系方式',
@@ -232,7 +233,7 @@ export function createContracts({api,getState,openEditor,esc,toast,reload,money,
    form.querySelector('[data-contract-check]').onclick=()=>{try{const issues=checkContract(get());form.querySelector('[data-contract-issues]').innerHTML=`<div class="banner info">${issues.length?issues.map(esc).join('<br>'):'基础项目已填写，请双方继续核对条款。'}<br>此检查不是法律审查或效力认证。</div>`;}catch(error){toast(error.message);}};
    form.querySelector('[data-contract-draft-preview]').onclick=()=>{try{preview(get(),false);}catch(error){toast(error.message);}};
    form.querySelector('[data-contract-save-template]')?.addEventListener('click',()=>{
-     try {const draft=get();const popup=document.createElement('dialog');popup.className='contract-small-dialog';popup.innerHTML=`<form><h3>保存为模板</h3><p class="hint">当前内容将保存为可复用模板，包含填写的主体资料；模板仅本人和管理人员可见。</p><label class="field">模板名称<input name="name" value="${esc(draft.title)}" required maxlength="120"></label><p data-contract-template-error class="hint"></p><div class="dialog-actions"><button type="button" class="button" data-cancel>取消</button><button type="submit" class="button primary">保存模板</button></div></form>`;document.body.append(popup);popup.addEventListener('close',()=>popup.remove(),{once:true});popup.querySelector('[data-cancel]').onclick=()=>popup.close();popup.querySelector('form').onsubmit=async event=>{event.preventDefault();const submit=popup.querySelector('[type=submit]');submit.disabled=true;try{await api('contractTemplates','POST',{...draft,title:popup.querySelector('[name=name]').value,bookingId:'',customerId:'',status:'draft',signatureNote:''});await reload();popup.close();}catch(error){popup.querySelector('[data-contract-template-error]').textContent=error.message;submit.disabled=false;}};popup.showModal();}catch(error){toast(error.message);}
+     try {const draft=get();const popup=document.createElement('dialog'),active=dialogSession(popup);popup.className='contract-small-dialog';popup.innerHTML=`<form><h3>保存为模板</h3><p class="hint">当前内容将保存为可复用模板，包含填写的主体资料；模板仅本人和管理人员可见。</p><label class="field">模板名称<input name="name" value="${esc(draft.title)}" required maxlength="120"></label><p data-contract-template-error class="hint"></p><div class="dialog-actions"><button type="button" class="button" data-cancel>取消</button><button type="submit" class="button primary">保存模板</button></div></form>`;document.body.append(popup);popup.addEventListener('close',()=>popup.remove(),{once:true});popup.querySelector('[data-cancel]').onclick=()=>popup.close();popup.querySelector('form').onsubmit=async event=>{event.preventDefault();if(!active())return;const submit=popup.querySelector('[type=submit]');submit.disabled=true;try{await api('contractTemplates','POST',{...draft,title:popup.querySelector('[name=name]').value,bookingId:'',customerId:'',status:'draft',signatureNote:''});if(!active())return;await reload();if(!active())return;popup.close();}catch(error){if(!active())return;popup.querySelector('[data-contract-template-error]').textContent=error.message;submit.disabled=false;}};popup.showModal();}catch(error){toast(error.message);}
    });
  }
  function preview(r,exported=false){
@@ -246,7 +247,7 @@ export function createContracts({api,getState,openEditor,esc,toast,reload,money,
  }
  function handwrite(r){
    const issues=checkContract(r);if(issues.length){openEditor('签署前请完善合同',`<div class="banner info">${issues.map(esc).join('<br>')}</div>`,null,'',true);return;}
-   const popup=document.createElement('dialog');popup.className='contract-sign-dialog';
+   const popup=document.createElement('dialog'),active=dialogSession(popup);popup.className='contract-sign-dialog';
    const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
    popup.innerHTML=`<form><div class="dialog-heading"><h2>双方手写签署</h2><button type="button" data-sign-close aria-label="关闭签署">×</button></div><p class="hint">请甲乙双方本人阅读并在同一设备依次签名。此处留存手写记录，未核验真实身份，不等同第三方认证电子签约。</p><article class="contract-sign-text"><pre>${esc(renderContract(r))}</pre></article>${['partyA','partyB'].map((party,index)=>`<section class="contract-sign-pad" data-party="${party}"><h3>${index===0?'甲方':'乙方'}签署</h3><label class="field">签署人 / 有权代表姓名<input name="${party}Name" value="${esc(r.fields[party])}" required maxlength="120"></label><label class="field">实际签署日期<input name="${party}Date" type="date" value="${today}" max="${today}" required></label><canvas width="900" height="330" aria-label="${index===0?'甲方':'乙方'}本人手写签名"></canvas><button type="button" class="link-button" data-clear-sign="${party}">清除重签</button></section>`).join('')}<label class="contract-consent"><input type="checkbox" name="confirmed" required>双方已阅读以上最终正文，确认本人或有权代表手写签名，并同意按所选日期留存本合同签署记录。</label>${r.promotion==='yes'?'<label class="contract-consent"><input type="checkbox" name="promotionConfirmed" required>双方单独确认第四条约定的作品展示范围和期限；签署人仅在本人有权范围授权，不代替其他人物或监护人同意。</label>':''}<p class="hint" data-sign-error></p><div class="dialog-actions"><button type="button" class="button" data-sign-close>取消</button><button type="submit" class="button primary">确认双方签署并锁定版本</button></div></form>`;
    document.body.append(popup);const strokes={partyA:[],partyB:[]};
@@ -261,17 +262,18 @@ export function createContracts({api,getState,openEditor,esc,toast,reload,money,
    }
    popup.querySelectorAll('[data-sign-close]').forEach(el=>el.onclick=()=>popup.close());popup.addEventListener('close',()=>popup.remove(),{once:true});
    popup.querySelector('form').onsubmit=async event=>{
-     event.preventDefault();const data=new FormData(event.target),signatures={};
+     event.preventDefault();if(!active())return;const data=new FormData(event.target),signatures={};
      for(const party of ['partyA','partyB']){if(!strokes[party].length){popup.querySelector('[data-sign-error]').textContent='需要甲乙双方本人完整手写签名';return;}signatures[party]={name:data.get(party+'Name'),date:data.get(party+'Date'),strokes:strokes[party]};}
      const submit=popup.querySelector('[type=submit]');submit.disabled=true;
-     try{const result=await api('contracts/'+r.id,'PATCH',{action:'sign',expectedUpdatedAt:r.updatedAt,expectedText:renderContract(r),signatures,confirmed:data.has('confirmed'),promotionConfirmed:data.has('promotionConfirmed')});await reload();popup.close();preview(find('contractExports',result.id),true);}catch(error){popup.querySelector('[data-sign-error]').textContent=error.message;submit.disabled=false;}
+     try{const result=await api('contracts/'+r.id,'PATCH',{action:'sign',expectedUpdatedAt:r.updatedAt,expectedText:renderContract(r),signatures,confirmed:data.has('confirmed'),promotionConfirmed:data.has('promotionConfirmed')});if(!active())return;await reload();if(!active())return;popup.close();preview(find('contractExports',result.id),true);}catch(error){if(!active())return;popup.querySelector('[data-sign-error]').textContent=error.message;submit.disabled=false;}
    };
    popup.showModal();
  }
  async function exportContract(r){
+   const active=dialogSession();
    if(r.status==='void'){toast('已作废合同请仅查看历史版本');return;}
    const issues=checkContract(r);if(issues.length){openEditor('合同待完善',`<div class="banner info">${issues.map(esc).join('<br>')}</div>`,null,'',true);return;}
-   const result=await api('contractExports','POST',{contractId:r.id});await reload();preview(find('contractExports',result.id),true);
+   const result=await api('contractExports','POST',{contractId:r.id});if(!active())return;await reload();if(!active())return;preview(find('contractExports',result.id),true);
  }
  document.addEventListener('click',async event=>{
    const el=event.target.closest('button');if(!el || getBusy() || acting || !state())return;

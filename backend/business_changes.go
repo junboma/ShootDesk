@@ -22,6 +22,7 @@ type webChangeResult struct {
 	id                  string
 	staff               M
 	notificationSkipped bool
+	warning             string
 }
 
 func (a *App) applyWebChange(request webChange) (webChangeResult, error) {
@@ -29,6 +30,7 @@ func (a *App) applyWebChange(request webChange) (webChangeResult, error) {
 	var resultID string
 	var notificationSkipped bool
 	var staffResult M
+	var warning string
 	result, err := a.Store.changeTx(request.revision, func(draft *State, tx *sql.Tx) {
 		user := a.authorizedInTx(*draft, request.actor, tx)
 		if route == "/api/notifications/retry" && method == "POST" {
@@ -60,7 +62,11 @@ func (a *App) applyWebChange(request webChange) (webChangeResult, error) {
 			a.staffSync(draft, oldStaff, tx)
 			return
 		}
-		resultID = a.mutate(draft, user, route, method, payload)
+		if route == "/api/restore" && method == "POST" {
+			warning = a.restoreBusiness(draft, user, payload)
+		} else {
+			resultID = a.mutate(draft, user, route, method, payload)
+		}
 		if strings.HasPrefix(route, "/api/bookings") {
 			staffReconcileBookings(draft, oldStaff, user)
 		}
@@ -121,7 +127,7 @@ func (a *App) applyWebChange(request webChange) (webChangeResult, error) {
 		return webChangeResult{}, err
 	}
 
-	return webChangeResult{revision: result.Revision, id: resultID, staff: staffResult, notificationSkipped: notificationSkipped}, nil
+	return webChangeResult{revision: result.Revision, id: resultID, staff: staffResult, notificationSkipped: notificationSkipped, warning: warning}, nil
 }
 
 // Only events persisted by the official authenticated dispatcher reach here.

@@ -57,7 +57,7 @@ export function createDraftGuard({ dialog, form, getBusy }) {
   const prompt = document.querySelector('#discard-dialog');
   let baseline = '', track = false, attachmentsChanged = false, approved = false, pending = null;
   const isDirty = () => dialog.open && track && (attachmentsChanged || baseline !== formSnapshot(form));
-  const reset = () => { track = false; attachmentsChanged = false; };
+  const reset = () => { track = false; attachmentsChanged = false; pending = null; };
   const begin = enabled => {
     reset();
     // Editors synchronously bind image controls and move fields into tabs.

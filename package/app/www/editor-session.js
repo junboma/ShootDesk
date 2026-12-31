@@ -5,7 +5,7 @@ import { createDraftGuard } from './editing.js';
 export function createEditorSession({dialog,form,getState,reload,toast,getBusy,setBusy,prepare=()=>{},guard,FormDataType=globalThis.FormData}) {
   const $=selector=>dialog.querySelector(selector);
   const draftGuard=guard || createDraftGuard({dialog,form,getBusy});
-  let current=null, generation=0;
+  let current=null, generation=0, submitting=null;
   function dispose(){const previous=current;current=null;previous?.cleanups.forEach(cleanup=>cleanup());}
   function open(title,html,save,extra='',readOnly=false){
     dispose();
@@ -20,19 +20,19 @@ export function createEditorSession({dialog,form,getState,reload,toast,getBusy,s
     return session;
   }
   const isCurrent=token=>!!token&&current===token&&dialog.open;
-  async function submit(event){
-    event.preventDefault();const session=current;
-    if(getBusy()||!session?.save)return;
-    const data=new FormDataType(event.target),continuation=event.submitter?.id==='save-continue'?session.continuation:null;
+  async function run(save,continuation=null){
+    const session=current;
+    if(getBusy()||!isCurrent(session)||!session.save)return;
+    submitting=session;
     session.warning='';setBusy(true);$('#save').disabled=true;$('#save-continue').disabled=true;$('#form-error').hidden=true;
     try{
-      const resume=await session.save(data);
+      const resume=await save();
       if(!isCurrent(session))return;
       dialog.close();toast('已保存');
       const refreshed=await reload();
       if(generation!==session.generation)return;
       if(typeof resume==='function')await resume();
-      else if(continuation&&refreshed)continuation(data);
+      else if(continuation&&refreshed)continuation();
       else if(continuation)toast('上一单已保存，刷新失败，请刷新后再建下一单');
       if(session.warning)toast(session.warning);
     }catch(error){
@@ -40,18 +40,23 @@ export function createEditorSession({dialog,form,getState,reload,toast,getBusy,s
       if(error.discardIncome){dialog.close();draftGuard.reset();toast(error.message);return;}
       $('#form-error').textContent=error.message;$('#form-error').hidden=false;
     }finally{
-      setBusy(false);
-      if(!current||current===session){$('#save').disabled=false;$('#save-continue').disabled=false;}
+      if(submitting===session){submitting=null;setBusy(false);if(!current||current===session){$('#save').disabled=false;$('#save-continue').disabled=false;}}
     }
+  }
+  async function submit(event){
+    event.preventDefault();const session=current;
+    if(getBusy()||!session?.save)return;
+    const data=new FormDataType(event.target),continuation=event.submitter?.id==='save-continue'?session.continuation:null;
+    await run(()=>session.save(data),continuation?()=>continuation(data):null);
   }
   form.addEventListener('submit',submit);
   dialog.addEventListener('close',()=>{if(!dialog.open)dispose();});
-  return {open,submit,guard:draftGuard,token:()=>current,isCurrent,
+  return {open,submit,run,guard:draftGuard,token:()=>current,isCurrent,
     baseline:()=>current?.baseline??null,
     updateBaseline:change=>{if(current?.baseline)current.baseline=change(current.baseline);},
     continuation:action=>{if(current)current.continuation=action;},
     warning:message=>{if(current)current.warning=message;else toast(message);},
     onDispose:cleanup=>{if(current)current.cleanups.push(cleanup);},
-    reset:()=>{dispose();generation++;draftGuard.reset();}
+    reset:()=>{dispose();generation++;submitting=null;setBusy(false);draftGuard.reset();}
   };
 }

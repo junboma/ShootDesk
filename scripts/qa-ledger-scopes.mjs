@@ -58,7 +58,7 @@ try{
   if(role==='admin'&&width===1280){
    await page.locator('[data-income-edit="dp"]').click();await page.locator('[data-income-mode=total]').click();await page.locator('[name=wechatAmount]').fill('40.00');await page.locator('[name=alipayAmount]').fill('20.00');await page.locator('#save').click();await page.waitForFunction(()=>!document.querySelector('#editor').open);assert.equal(writes.length,1);await page.waitForFunction(()=>document.querySelector('.ledger-main-number')?.textContent==='¥80.00');
    await page.locator('[data-ledger-scope=all]').click();assert.equal(await page.locator('.ledger-main-number').textContent(),'¥350.00');
-   await page.evaluate(()=>{const button=document.createElement('button');button.dataset.nav='dailyIncome';button.textContent='旧入口';document.body.append(button);button.click();button.remove();});await page.waitForFunction(()=>document.querySelector('[data-ledger-scope=daily]')?.getAttribute('aria-pressed')==='true');assert.equal(await page.locator('#page-title').textContent(),'营业额统计');
+   await page.evaluate(()=>{const button=document.createElement('button');button.dataset.nav='dailyIncome';button.textContent='旧入口';document.body.append(button);button.click();button.remove();});await page.waitForFunction(()=>document.querySelector('[data-ledger-scope=daily]')?.getAttribute('aria-pressed')==='true');assert.equal(await page.locator('#page-title').textContent(),'营业统计');
   }
   if(width===390)await page.screenshot({path:path.join(output,`${role}-390.png`)});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${role}/${width}: overflow`);results.push({role,width,scopeSwitchLocal:true,yearToMonth:true,zeroHistory:true});await page.close();

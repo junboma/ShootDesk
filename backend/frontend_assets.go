@@ -17,7 +17,7 @@ func (a *App) serveFrontendAsset(w http.ResponseWriter, route string) {
 		file = "index.html"
 	case "/api-client.js", "/app.js", "/auth.js", "/booking-tags.js",
 		"/booking-view.js", "/conflicts.js", "/contracts.js", "/control-pickers.js",
-		"/costs.js", "/daily-income.js", "/editing.js", "/editor-session.js",
+		"/costs.js", "/daily-income.js", "/dialog-session.js", "/editing.js", "/editor-session.js",
 		"/features.js", "/feishu-app.js", "/feishu-help.js", "/feishu-settings.js", "/feishu-usage.js",
 		"/fnos-authorization.js", "/fnos-sdk.js", "/gallery.js",
 		"/gallery-callback.html", "/gallery-callback.js", "/ledger.js", "/lunar.js",

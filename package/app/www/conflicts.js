@@ -109,12 +109,16 @@ export async function resolveConflict(request, esc) {
   const value = (key, v) => esc(String(describeValue(key, v, latest)).slice(0, 1600));
   document.querySelector('#conflict-body').innerHTML = `${plan.changes.length ? '<p>未修改的字段会沿用最新值。双方都修改过的字段，请选择要保留的内容。</p>' : '<div class="banner info">你的表单内容已保留。请核对团队更新，确认后继续提交；系统会再次检查权限、档期和金额。</div>'}${plan.changes.map((c, i) => `<section class="conflict-field"><h3>${esc(labels[c.key] || c.key)}</h3><div class="conflict-values"><div><small>打开时</small><p>${value(c.key, c.before)}</p></div><div><small>团队最新</small><p>${value(c.key, c.latest)}</p></div><div><small>我的填写</small><p>${value(c.key, c.mine)}</p></div></div>${c.overlap ? `<label class="field">保留哪一版<select name="choice-${i}" required><option value="">请选择…</option><option value="latest">使用团队最新内容</option><option value="mine">保留我的填写</option></select></label>` : '<p class="conflict-preserved">保存时沿用团队最新内容</p>'}</section>`).join('')}${otherUpdates(baseline, latest, esc)}`;
   return new Promise(resolve => {
+    let finished=false;
     const finish = result => {
+      if(finished)return;finished=true;
       form.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel);
+      dialog.removeEventListener('close', closed);
       document.querySelector('#conflict-cancel').removeEventListener('click', cancel);
       dialog.close(); resolve(result);
     };
     const cancel = event => { event.preventDefault(); finish(null); };
+    const closed = () => {if(!dialog.open)finish(null);};
     const submit = event => {
       event.preventDefault();
       const data = new FormData(form), payload = structuredClone(plan.payload);
@@ -127,7 +131,7 @@ export async function resolveConflict(request, esc) {
       });
       finish(payload);
     };
-    form.addEventListener('submit', submit); dialog.addEventListener('cancel', cancel);
+    form.addEventListener('submit', submit); dialog.addEventListener('cancel', cancel);dialog.addEventListener('close',closed);
     document.querySelector('#conflict-cancel').addEventListener('click', cancel);
     dialog.showModal();
   });

@@ -646,29 +646,156 @@ func (images Images) read(ref M) []byte {
 	return b
 }
 func (images Images) backup(st State) M {
+	refs := allImageRefs(st)
+	unique := map[string]M{}
+	var minimumBytes int64
+	for _, ref := range refs {
+		id, size := s(ref, "id"), n(ref, "size")
+		if size <= 0 || size > 2*1024*1024 {
+			fail(409, "当前附件元数据无效，未生成完整备份")
+		}
+		if prior := unique[id]; prior != nil {
+			if n(prior, "size") != size || s(prior, "mime") != s(ref, "mime") {
+				fail(409, "当前附件元数据不一致，未生成完整备份")
+			}
+			continue
+		}
+		unique[id] = ref
+		minimumBytes += ((size + 2) / 3) * 4
+		if minimumBytes > maxRestoreBytes {
+			fail(413, "完整备份附件超过 100 MiB 恢复请求限制，未生成下载文件；请联系维护人员安全备份数据库和附件")
+		}
+	}
 	out := obj(clone[any](st))
 	files := M{}
-	for _, ref := range allImageRefs(st) {
+	for _, ref := range refs {
 		id := s(ref, "id")
 		if files[id] == nil {
-			files[id] = base64.StdEncoding.EncodeToString(images.read(ref))
+			data := images.read(ref)
+			if !validStoredImage(ref, data) {
+				fail(409, "当前附件校验失败，未生成完整备份；请使用有效备份恢复缺失或损坏附件")
+			}
+			files[id] = base64.StdEncoding.EncodeToString(data)
 		}
 	}
 	out["imageFiles"] = files
 	return out
 }
 func (images Images) restore(st State, v any) {
-	files := obj(v)
+	images.restoreChecked(checkedBackupImages(st, v))
+}
+
+func (images Images) restoreChecked(files map[string][]byte) {
+	for id, data := range files {
+		// The target was validated in full before writing. An intact backup may
+		// repair a damaged content-addressed file after preserving the old state.
+		must(os.MkdirAll(images.dir, 0700))
+		must(writeAtomic(images.filename(id), data))
+	}
+}
+
+func checkedBackupImages(st State, v any) map[string][]byte {
+	files, checked := obj(v), map[string][]byte{}
+	metadata := map[string]M{}
 	for _, ref := range allImageRefs(st) {
-		encoded, ok := files[s(ref, "id")].(string)
+		id := s(ref, "id")
+		if prior := metadata[id]; prior != nil {
+			if n(prior, "size") != n(ref, "size") || s(prior, "mime") != s(ref, "mime") {
+				fail(400, "备份图片引用元数据不一致")
+			}
+			continue
+		}
+		encoded, ok := files[id].(string)
 		if !ok {
 			fail(400, "备份缺少客户、套餐或预约参考图文件")
 		}
-		restored := images.put("data:" + s(ref, "mime") + ";base64," + encoded)
-		if s(restored, "id") != s(ref, "id") || n(restored, "size") != n(ref, "size") {
+		data, err := base64.StdEncoding.Strict().DecodeString(encoded)
+		if err != nil || base64.StdEncoding.EncodeToString(data) != encoded || !validStoredImage(ref, data) {
 			fail(400, "备份图片校验失败")
 		}
+		checked[id] = data
+		metadata[id] = ref
 	}
+	return checked
+}
+
+func validStoredImage(ref M, data []byte) bool {
+	hash := sha256.Sum256(data)
+	typ := s(ref, "mime")
+	format := typ == "image/png" && bytes.HasPrefix(data, []byte{137, 80, 78, 71, 13, 10, 26, 10}) || typ == "image/jpeg" && bytes.HasPrefix(data, []byte{255, 216, 255}) || typ == "image/webp" && len(data) >= 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WEBP"
+	return len(data) > 0 && len(data) <= 2*1024*1024 && int64(len(data)) == n(ref, "size") && hex.EncodeToString(hash[:]) == s(ref, "id") && format
+}
+
+// Measure the same JSON encoding used on the wire, including its newline and
+// the restore request envelope, before writing a successful export response.
+func recoverableBackupJSON(backup M) []byte {
+	var data bytes.Buffer
+	must(json.NewEncoder(&data).Encode(backup))
+	// Replace the two-byte empty object with the encoded backup. Its trailing
+	// newline takes the place of the request encoder's own trailing newline.
+	if restoreRequestBytes(data.Len()) > maxRestoreBytes {
+		fail(413, "完整备份超过 100 MiB 恢复请求限制，未生成下载文件；请联系维护人员安全备份数据库和附件")
+	}
+	return data.Bytes()
+}
+
+// backupBytes includes Encoder's newline, which also accounts for the newline
+// on the restored request after the empty object is replaced with this backup.
+func restoreRequestBytes(backupBytes int) int64 {
+	return int64(backupBytes + len(jsonText(M{"backup": M{}, "confirm": "恢复备份"})) - 2)
+}
+
+func (a *App) restoreBusiness(st *State, u User, b M) string {
+	requireAdmin(u)
+	a.Store.requireGalleryReady()
+	if s(b, "confirm") != "恢复备份" {
+		fail(400, "请确认恢复备份")
+	}
+	restored := validateBackup(b["backup"])
+	targetFiles := checkedBackupImages(restored, obj(b["backup"])["imageFiles"])
+	before := obj(clone[any](*st))
+	files, missing := M{}, []string{}
+	for _, ref := range allImageRefs(*st) {
+		id := s(ref, "id")
+		if files[id] != nil || containsStrings(missing, id) {
+			continue
+		}
+		data, err := os.ReadFile(a.Images.filename(id))
+		if err != nil && !os.IsNotExist(err) {
+			must(err)
+		}
+		if os.IsNotExist(err) || !validStoredImage(ref, data) {
+			missing = append(missing, id)
+		} else {
+			files[id] = base64.StdEncoding.EncodeToString(data)
+		}
+	}
+	before["imageFiles"] = files
+	name, warning := "studio.pre-restore.json", ""
+	if len(missing) > 0 {
+		// This deliberately fails validateBackup and never replaces a previous
+		// complete snapshot. Keep business records and all recoverable attachments.
+		before["application"] = "shootdesk-incomplete-recovery-snapshot"
+		before["incomplete"] = true
+		before["missingOrDamagedImageIds"] = missing
+		name = "studio.pre-restore.incomplete-" + randomID(16) + ".json"
+		warning = "恢复已完成；恢复前存在缺失或损坏附件，已另存不完整恢复快照 " + name + "（不可作为完整备份导入），原完整恢复前备份保持不变"
+	}
+	raw := []byte(jsonText(before))
+	if len(missing) == 0 && restoreRequestBytes(len(raw)+1) > maxRestoreBytes {
+		before["application"] = "shootdesk-oversized-recovery-diagnostic"
+		before["diagnosticReason"] = "exceeds-restore-request-limit"
+		name = "studio.pre-restore.oversized-" + randomID(16) + ".json"
+		warning = "恢复已完成；恢复前数据超过 100 MiB 恢复请求限制，已另存超限诊断快照 " + name + "（不可作为完整备份导入），原完整恢复前备份保持不变"
+		raw = []byte(jsonText(before))
+	}
+	must(writeAtomic(filepath.Join(a.Store.dir, name), raw))
+	a.Images.restoreChecked(targetFiles)
+	for _, share := range restored.Shares {
+		share["revoked"] = true
+	}
+	*st = restored
+	return warning
 }
 
 func syncDirectory(dir string) error {

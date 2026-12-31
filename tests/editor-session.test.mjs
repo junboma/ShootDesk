@@ -33,3 +33,21 @@ test('窗口变更后旧409响应不再打开合并窗口或重试写入',async(
  const pending=api('customers/c','PATCH',{notes:'draft'});f.editor.open('其他窗口','',null,'',true);resolve({ok:false,status:409,json:async()=>({error:'conflict'})});
  await assert.rejects(pending,/当前编辑窗口已变化/);assert.equal(calls,1);assert.equal(f.nodes.get('#dialog-title').textContent,'其他窗口');
 });
+
+test('编辑器直接操作共享提交锁和草稿基线，失败保窗并允许重试',async()=>{
+ const f=editorFixture();f.editor.open('日期排班','',async()=>{});const baseline=f.editor.baseline();let reject,calls=0;
+ const pending=f.editor.run(()=>{calls++;return new Promise((_,fail)=>reject=fail);});
+ assert.equal(f.getBusy(),true);await f.editor.run(()=>{calls++;});assert.equal(calls,1);
+ reject(Error('排班未保存'));await pending;
+ assert.equal(f.dialog.open,true);assert.equal(f.editor.baseline(),baseline);assert.equal(f.nodes.get('#form-error').textContent,'排班未保存');assert.equal(f.getBusy(),false);
+ await f.editor.run(async()=>{calls++;});assert.equal(calls,2);assert.equal(f.dialog.open,false);assert.deepEqual(f.order,['close','reload']);
+});
+
+test('身份失效后旧操作完成不关闭新窗口，也不释放新操作的提交锁',async()=>{
+ const f=editorFixture();let finishOld,finishNew;
+ f.editor.open('旧排班','',async()=>{});const old=f.editor.run(()=>new Promise(resolve=>finishOld=resolve));
+ f.editor.reset();assert.equal(f.getBusy(),false);f.editor.open('新账号编辑','',async()=>{});
+ const current=f.editor.run(()=>new Promise(resolve=>finishNew=resolve));finishOld();await old;
+ assert.equal(f.dialog.open,true);assert.equal(f.nodes.get('#dialog-title').textContent,'新账号编辑');assert.equal(f.getBusy(),true);
+ finishNew();await current;assert.equal(f.getBusy(),false);assert.deepEqual(f.order,['close','reload']);
+});

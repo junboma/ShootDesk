@@ -1,3 +1,4 @@
+import {dialogSession} from './dialog-session.js';
 import { colorVariables, readableColor } from './payment-methods.js';
 export const defaultShootTags=['约拍','陪拍','婚礼','领证','商拍','人像写真','情侣约拍','家庭亲子','婚礼跟拍','婚纱照','旅拍','商业拍摄','产品拍摄','活动跟拍','会议活动','证件照','毕业照','孕妇照','宠物写真','视频拍摄'];
 export function shootTagColor(label,colors={}){
@@ -22,18 +23,18 @@ export function createBookingTags({getState,api,reload,esc,manager,toast,multipl
    const selected=new Set([...root.querySelectorAll('[name="'+field+'"]')].map(el=>el.value).filter(Boolean));
    function changed(){root.querySelector('[data-shoot-tag-picker]').innerHTML=choices(selected);root.querySelector('[data-shoot-tag-values]').innerHTML=hidden(selected);root.dispatchEvent(new Event('draft-change',{bubbles:true}));}
    function popup(action,name='',parent=null){
-     const dialog=document.createElement('dialog');dialog.className='shoot-tag-dialog';const labels={create:'添加'+label,update:'修改'+label,merge:'合并'+label,delete:'删除'+label};
+     const dialog=document.createElement('dialog'),active=dialogSession(dialog);dialog.className='shoot-tag-dialog';const labels={create:'添加'+label,update:'修改'+label,merge:'合并'+label,delete:'删除'+label};
      const count=getState().bookings.filter(b=>b.kind==='shoot'&&valuesFor(b).includes(name)).length;
      dialog.innerHTML=`<form><div class="dialog-heading"><h2>${labels[action]}</h2><button type="button" data-cancel aria-label="关闭">×</button></div>${action!=='create'?`<p>${esc(name)} · 关联 ${count} 单拍摄</p>`:''}${action==='delete'?'<p class="hint">删除后移除这些预约的标签，预约、费用和合同快照保留。</p>':action==='merge'?`<label class="field">合并到<select name="target" required>${terms().filter(value=>value!==name).map(value=>`<option value="${esc(value)}">${esc(value)}</option>`).join('')}</select></label>`:`<label class="field">${label}名称<input name="target" maxlength="40" required value="${esc(name)}"></label><label class="field">${label}颜色<input name="color" type="color" value="${shootTagColor(name || '自定义',catalog())}"></label>`}<p class="hint" data-error></p><div class="dialog-actions"><button type="button" class="button" data-cancel>取消</button><button type="submit" class="button primary">${action==='delete'?'确认删除':'保存'}</button></div></form>`;
      document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.querySelectorAll('[data-cancel]').forEach(button=>button.onclick=()=>dialog.close());
      dialog.querySelector('form').onsubmit=async event=>{
-       event.preventDefault();const data=new FormData(event.target),target=String(data.get('target') || '').trim(),color=data.get('color'),button=dialog.querySelector('[type=submit]');button.disabled=true;
+       event.preventDefault();if(!active())return;const data=new FormData(event.target),target=String(data.get('target') || '').trim(),color=data.get('color'),button=dialog.querySelector('[type=submit]');button.disabled=true;
        try{
-         await api(endpoint,'POST',{action,name:action==='create'?target:name,target,color:color || ''});await reload();
+         await api(endpoint,'POST',{action,name:action==='create'?target:name,target,color:color || ''});if(!active())return;await reload();if(!active())return;
          if(action==='create'){if(!multiple)selected.clear();selected.add(target);}
          else if(selected.has(name)){selected.delete(name);if(action!=='delete')selected.add(target);}
          changed();dialog.close();parent?.();
-       }catch(error){dialog.querySelector('[data-error]').textContent=error.message;button.disabled=false;}
+       }catch(error){if(!active())return;dialog.querySelector('[data-error]').textContent=error.message;button.disabled=false;}
      };dialog.showModal();
    }
    function manage(){

@@ -1,5 +1,25 @@
 import { resolveConflict } from './conflicts.js';
 
+// Backups can be large. Keep the successful response binary all the way to
+// the browser download instead of parsing and serializing its JSON again.
+export function createBackupDownload({base,getSession,onUnauthorized,fetcher=(...args)=>globalThis.fetch(...args)}){
+ return async function downloadBackup(){
+  const session=getSession();
+  const requireSession=()=>{if(session!==getSession()){const error=Error('登录状态已变化，请在当前账号中重新操作。');error.staleSession=true;throw error;}};
+  const response=await fetcher(base+'/api/backup',{headers:{'X-ShootDesk-Request':'1'},credentials:'same-origin',cache:'no-store'});
+  requireSession();
+  if(!response.ok){
+   let data;try{data=await response.json();}catch{}
+   requireSession();
+   if(response.status===401){await onUnauthorized();requireSession();}
+   const error=Error(data?.error||'备份导出失败，请稍后重试');error.status=response.status;throw error;
+  }
+  if(response.headers.get('Content-Type')?.split(';',1)[0].trim().toLowerCase()!=='application/json')throw Error('备份响应格式异常，未生成下载文件；请检查 NAS 登录状态后重试');
+  const blob=await response.blob();requireSession();
+  return {blob,filename:'shootdesk-backup.json'};
+ };
+}
+
 // Transport and conflict reconciliation share the editor's explicit baseline;
 // business modules still own payloads and policies for sensitive operations.
 export function createApiClient({base,getState,setState,getSession=()=>null,editor,getBusy,notify,onUnauthorized,esc,fetcher=(...args)=>globalThis.fetch(...args)}) {

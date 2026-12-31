@@ -1,4 +1,5 @@
 import {escapeHTML as esc} from './ui.js';
+import {dialogSession} from './dialog-session.js';
 
 export function pickerDisplay(type,value){
  if(!value)return '请选择';
@@ -55,6 +56,7 @@ export function installControlPickers(){
  function schedule(){if(!scheduled){scheduled=true;queueMicrotask(scan);}}
  function open(source){
   const entry=controls.get(source);if(!entry||entry.button.disabled)return;
+  if(!source.isConnected||source.closest('dialog')&&!source.closest('dialog').open)return;
   if(popup.open){current?.entry.button.setAttribute('aria-expanded','false');popup.close();}
   const value=source.value||today(),day=value.split('T')[0],clock=source.type==='time'?source.value:source.value.split('T')[1];
   const [year,month,date]=day.split('-').map(Number),[hour,minute]=clock?clock.split(':'):['09','00'];
@@ -124,7 +126,7 @@ export function installControlPickers(){
  popup.addEventListener('keydown',event=>{if(!['ArrowDown','ArrowUp'].includes(event.key)||event.target.matches('input'))return;const options=[...popup.querySelectorAll('[data-option]:not([hidden]):not(:disabled)')];if(!options.length)return;event.preventDefault();const index=options.indexOf(document.activeElement);options[(index+(event.key==='ArrowDown'?1:-1)+options.length)%options.length].focus();});
  popup.addEventListener('close',()=>{if(popup.open)return;const entry=current?.entry;current=null;if(entry){entry.button.setAttribute('aria-expanded','false');if(entry.button.isConnected&&entry.button.getClientRects().length)entry.button.focus({preventScroll:true});}});
  document.addEventListener('click',event=>{const entry=controls.get(event.target);if(!entry)return;event.preventDefault();open(event.target);},true);
- document.addEventListener('invalid',event=>{const entry=controls.get(event.target);if(!entry)return;event.preventDefault();entry.button.setAttribute('aria-invalid','true');if(!popup.open&&!validationScheduled){validationScheduled=true;queueMicrotask(()=>{validationScheduled=false;entry.button.focus();open(event.target);});}},true);
+ document.addEventListener('invalid',event=>{const entry=controls.get(event.target);if(!entry)return;event.preventDefault();entry.button.setAttribute('aria-invalid','true');if(!popup.open&&!validationScheduled){validationScheduled=true;const active=dialogSession();queueMicrotask(()=>{validationScheduled=false;if(!active())return;entry.button.focus();open(event.target);});}},true);
  document.addEventListener('change',event=>{const entry=controls.get(event.target);if(entry)sync(event.target,entry);});
  document.addEventListener('input',event=>{const entry=controls.get(event.target);if(entry)sync(event.target,entry);});
  const containsSource=node=>node.nodeType===1&&(node.matches(selector)||!!node.querySelector(selector));
