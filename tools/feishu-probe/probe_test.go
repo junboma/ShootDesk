@@ -31,7 +31,7 @@ func eventJSON(p *probe) map[string]any {
 		"header": map[string]any{"event_id": "event-1", "event_type": "card.action.trigger", "app_id": p.appID, "tenant_key": p.tenant},
 		"event": map[string]any{
 			"operator": map[string]any{"open_id": p.openID, "tenant_key": p.tenant},
-			"action":   map[string]any{"tag": "button", "value": map[string]any{"shootdesk_probe": p.nonce}},
+			"action":   map[string]any{"tag": "button", "value": map[string]any{"lumotionflow_probe": p.nonce}},
 			"context":  map[string]any{"open_message_id": "om_test"},
 		},
 	}
@@ -78,7 +78,7 @@ func TestUntrustedOrStaleCallbackDenied(t *testing.T) {
 			case "operator_tenant":
 				event["operator"].(map[string]any)["tenant_key"] = "another-tenant"
 			case "nonce":
-				event["action"].(map[string]any)["value"] = map[string]any{"shootdesk_probe": "old-session"}
+				event["action"].(map[string]any)["value"] = map[string]any{"lumotionflow_probe": "old-session"}
 			case "message":
 				event["context"].(map[string]any)["open_message_id"] = "old-message"
 			case "tag":
@@ -143,7 +143,7 @@ func TestRejectedCallbackReportsSpecificReasonAndAllowsCorrectRetry(t *testing.T
 			case "operator_tenant":
 				event["operator"].(map[string]any)["tenant_key"] = "private-wrong-value"
 			case "nonce":
-				event["action"].(map[string]any)["value"] = map[string]any{"shootdesk_probe": "private-wrong-value"}
+				event["action"].(map[string]any)["value"] = map[string]any{"lumotionflow_probe": "private-wrong-value"}
 			case "message":
 				event["context"].(map[string]any)["open_message_id"] = "private-wrong-value"
 			case "not_ready":

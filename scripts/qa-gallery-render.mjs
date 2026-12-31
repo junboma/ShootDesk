@@ -10,7 +10,7 @@ const saved='saved & #',directory='自动 # &',fileName='照片 & #1.jpg';
 const state=()=>({revision:1,user:{memberId:'p',name:'测试摄影师',role,workRoles:['photographer']},members:[{id:'p',name:'测试摄影师',role,workRoles:['photographer'],active:true,availability}],bookings:[],customers:[],packages:[],payments:[],dailyIncome:[],contracts:[],contractTemplates:[],contractExports:[],staffWorkflows:[],shares:[],features:{deadlineReminders:true},settings:{availability,galleryRoot:'/photos'},media:[{id:saved,title:'登记图集',kind:'folder',purpose:'client',ownerId:'p',path:'/photos/登记',tags:['外景'],updatedAt:'1'},{id:'empty',title:'空精选',kind:'folder',purpose:'client',ownerId:'p',path:'/photos',files:[],updatedAt:'1'}]});
 const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN3sAAAAASUVORK5CYII=','base64');
 const server=http.createServer((req,res)=>{
- const url=new URL(req.url,'http://localhost'),route=url.pathname.replace('/app/shootdesk','');
+ const url=new URL(req.url,'http://localhost'),route=url.pathname.replace('/app/lumotionflow','');
  if(route.startsWith('/api/')){
   const q=url.searchParams;res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
   if(route==='/api/state')return res.end(JSON.stringify(state()));
@@ -34,12 +34,12 @@ const server=http.createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true}),errors=[],results=[];
-const output=process.env.SHOOTDESK_QA_OUTPUT||path.join(os.tmpdir(),'shootdesk-gallery-073');fs.mkdirSync(output,{recursive:true});
+const output=process.env.LUMOTIONFLOW_QA_OUTPUT||path.join(os.tmpdir(),'lumotionflow-gallery-073');fs.mkdirSync(output,{recursive:true});
 try{
  for(const currentRole of ['admin','photographer'])for(const width of [320,390,768,1280]){
   role=currentRole;
   const page=await browser.newPage({viewport:{width,height:950}});page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/app/shootdesk/`);await page.locator('#profile .avatar').waitFor({state:'attached'});
+  await page.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await page.locator('#profile .avatar').waitFor({state:'attached'});
   await page.locator('.sidebar [data-nav=media]').evaluate(el=>el.click());
   await page.locator('[data-gallery-open="'+saved+'"] img').first().waitFor({state:'attached'});
   const src=new URL(await page.locator('[data-gallery-open="'+saved+'"] img').first().getAttribute('src'),'https://nas.test');

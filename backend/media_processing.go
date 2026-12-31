@@ -168,7 +168,7 @@ func galleryContentOK(name string, head []byte) bool {
 // Check actual device access under the package account; group names alone do not
 // prove permission (ACLs and supplementary render/video groups can both grant it).
 func mediaVAAPIDevice() string {
-	if runtime.GOOS != "linux" || os.Getenv("SHOOTDESK_MEDIA_GPU") == "off" {
+	if runtime.GOOS != "linux" || os.Getenv("LUMOTIONFLOW_MEDIA_GPU") == "off" {
 		return ""
 	}
 	devices, _ := filepath.Glob("/dev/dri/renderD*")
@@ -183,7 +183,7 @@ func mediaVAAPIDevice() string {
 }
 
 func logMediaCapabilities() {
-	_, ffmpegErr := exec.LookPath(env("SHOOTDESK_FFMPEG", "ffmpeg"))
+	_, ffmpegErr := exec.LookPath(env("LUMOTIONFLOW_FFMPEG", "ffmpeg"))
 	groups := []string{}
 	if runtime.GOOS == "linux" {
 		if account, err := user.Current(); err == nil {
@@ -203,7 +203,7 @@ func (a *App) processVideo(ctx context.Context, source *os.File, key, view strin
 	if err != nil {
 		return err
 	}
-	ffmpeg, err := exec.LookPath(env("SHOOTDESK_FFMPEG", "ffmpeg"))
+	ffmpeg, err := exec.LookPath(env("LUMOTIONFLOW_FFMPEG", "ffmpeg"))
 	if err != nil {
 		return fmt.Errorf("未安装可选 FFmpeg，仍可直接播放原视频")
 	}
@@ -325,7 +325,7 @@ func (a *App) gpuImage(ctx context.Context, source *os.File, dir, key string, co
 	}
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	ffmpeg, err := exec.LookPath(env("SHOOTDESK_FFMPEG", "ffmpeg"))
+	ffmpeg, err := exec.LookPath(env("LUMOTIONFLOW_FFMPEG", "ffmpeg"))
 	if err != nil {
 		return err
 	}

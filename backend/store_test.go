@@ -18,14 +18,14 @@ import (
 func TestFreshStoreDoesNotImportOtherFiles(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "studio.json")
-	raw := []byte("not a ShootDesk database")
+	raw := []byte("not a Lumotion Flow database")
 	must(os.WriteFile(file, raw, 0600))
 	store, err := openStore(dir)
 	must(err)
 	st, err := store.snapshot()
 	must(err)
 	eq(t, len(st.Bookings), 0)
-	eq(t, st.Application, "shootdesk")
+	eq(t, st.Application, "lumotionflow")
 	_, err = store.change(fmt.Sprint(st.Revision), func(st *State) { st.Settings["amapCity"] = "北京" })
 	must(err)
 	must(store.db.Close())
@@ -122,15 +122,15 @@ func TestFailedRestoreKeepsPreviousStateAndBackup(t *testing.T) {
 	eq(t, len(f.snapshot().Customers), 1)
 }
 func TestAppSubprocess(t *testing.T) {
-	if os.Getenv("SHOOTDESK_TEST_PROCESS") != "1" {
+	if os.Getenv("LUMOTIONFLOW_TEST_PROCESS") != "1" {
 		return
 	}
 	var args []string
-	if e := json.Unmarshal([]byte(os.Getenv("SHOOTDESK_TEST_ARGS")), &args); e != nil {
+	if e := json.Unmarshal([]byte(os.Getenv("LUMOTIONFLOW_TEST_ARGS")), &args); e != nil {
 		os.Exit(2)
 	}
-	flag.CommandLine = flag.NewFlagSet("shootdesk", flag.ContinueOnError)
-	os.Args = append([]string{"shootdesk"}, args...)
+	flag.CommandLine = flag.NewFlagSet("lumotionflow", flag.ContinueOnError)
+	os.Args = append([]string{"lumotionflow"}, args...)
 	if e := run(); e != nil {
 		fmt.Fprintln(os.Stderr, e)
 		os.Exit(1)
@@ -160,7 +160,7 @@ func TestStartupPortConflictsAndProductionRequiresSocket(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
 			cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestAppSubprocess$")
-			cmd.Env = append(os.Environ(), "SHOOTDESK_TEST_PROCESS=1", "SHOOTDESK_TEST_ARGS="+jsonText(args))
+			cmd.Env = append(os.Environ(), "LUMOTIONFLOW_TEST_PROCESS=1", "LUMOTIONFLOW_TEST_ARGS="+jsonText(args))
 			out, e := cmd.CombinedOutput()
 			if e == nil {
 				t.Fatal("startup unexpectedly succeeded")

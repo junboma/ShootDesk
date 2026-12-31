@@ -10,7 +10,7 @@ import (
 
 // Call once before listeners/workers start, when no live operation owns these
 // files. Only known private scratch directories are visited, never NAS roots or
-// .shootdesk-* entries governed by the gallery recovery journal.
+// .lumotionflow-* entries governed by the gallery recovery journal.
 func cleanupPrivateScratch(data string) error {
 	for directory, prefixes := range map[string][]string{
 		"upload-staging": {"image-"},

@@ -66,10 +66,10 @@ func TestGalleryJournalRecoversAfterRestart(t *testing.T) {
 				}
 				source, target := "old.png", "new.png"
 				if kind == "create" {
-					source = ".shootdesk-stage"
+					source = ".lumotionflow-stage"
 				}
 				if kind == "delete" {
-					target = ".shootdesk-trash"
+					target = ".lumotionflow-trash"
 				}
 				must(os.WriteFile(filepath.Join(root, source), []byte("photo"), 0640))
 				store.fileRevision = 1

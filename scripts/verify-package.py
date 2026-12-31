@@ -70,9 +70,9 @@ def verify(file, signed=False, cert=None, strict_posix=False):
             raise ValueError('Private/development material in archive: ' + name)
     manifest = dict(line.split('=', 1) for line in files['manifest'].decode('utf-8').splitlines() if '=' in line)
     manifest = {key.strip(): value.strip() for key, value in manifest.items()}
-    assert manifest['appname'] == 'shootdesk'
-    assert manifest['display_name'] == '摄影档期'
-    assert manifest['desktop_applaunchname'] == 'shootdesk.main'
+    assert manifest['appname'] == 'lumotionflow'
+    assert manifest['display_name'] == '拍摄档期'
+    assert manifest['desktop_applaunchname'] == 'lumotionflow.main'
     assert manifest['disable_authorization_path'] == 'false'
     assert manifest['platform'] == 'x86'
     assert manifest['micro_app'] == 'true'
@@ -82,7 +82,7 @@ def verify(file, signed=False, cert=None, strict_posix=False):
         assert struct.unpack('>II',files[icon][16:24]) == (side,side)
         assert len(files[icon]) <= 1024*1024
     resource = json.loads(files['config/resource'])
-    assert resource['data-share']['shares'] == [{'name':'shootdesk/photos'}]
+    assert resource['data-share']['shares'] == [{'name':'lumotionflow/photos'}]
     assert set(resource['api-scope']) == {'trim.file.sharedAccess','trim.file.userAcl','trim.file.path'}
     for name in ['install','upgrade','config']:
         steps = json.loads(files['wizard/'+name])
@@ -95,19 +95,20 @@ def verify(file, signed=False, cert=None, strict_posix=False):
     with tarfile.open(fileobj=io.BytesIO(files['app.tgz']), mode='r:gz') as app:
         inner = members(app)
         for name, item in inner.items():
-            archive_mode(item, 'app.tgz/' + name, executable=name == 'bin/shootdesk')
+            archive_mode(item, 'app.tgz/' + name, executable=name == 'bin/lumotionflow')
             if private_material(name, app=True):
                 raise ValueError('Private/development material in app: ' + name)
-        executable = app.extractfile(inner['bin/shootdesk']).read(20)
+        executable = app.extractfile(inner['bin/lumotionflow']).read(20)
         assert executable[:6] == b'\x7fELF\x02\x01'
         assert int.from_bytes(executable[18:20], 'little') == 62  # Linux amd64
         assert 'bin/feishu-probe' not in inner, 'Retired diagnostic helper must not ship'
+        assert 'bin/shootdesk' not in inner, 'Retired executable must not ship'
         assert 'www/feishu-diagnostics.js' not in inner, 'Retired diagnostic UI must not ship'
         setup = app.extractfile(inner['setup.sh']).read()
         assert b'\r' not in setup, 'setup.sh 含 CRLF，必须使用 LF 换行'
         assert b'prepare_runtime_permissions()' in setup and b'chmod 0755 -- "$program"' in setup
-        ui = json.loads(app.extractfile(inner['ui/config']).read())['.url']['shootdesk.main']
-        assert ui['gatewayPrefix'] == '/app/shootdesk' and ui['title'] == '摄影档期'
+        ui = json.loads(app.extractfile(inner['ui/config']).read())['.url']['lumotionflow.main']
+        assert ui['gatewayPrefix'] == '/app/lumotionflow' and ui['title'] == '拍摄档期'
     for hook in ['main','install_init','install_callback','upgrade_init','upgrade_callback','uninstall_init','uninstall_callback','config_init','config_callback']:
         assert 'cmd/'+hook in entries, '缺少生命周期脚本 '+hook
     for name, item in entries.items():

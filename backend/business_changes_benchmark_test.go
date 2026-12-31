@@ -57,7 +57,7 @@ func BenchmarkBusinessChangeHTTPSettings(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		r := httptest.NewRequest("PATCH", prefix+"/api/settings", strings.NewReader(fmt.Sprintf(`{"studioName":"Synthetic %d"}`, i)))
 		r.Header.Set("Content-Type", "application/json")
-		r.Header.Set("X-ShootDesk-Request", "1")
+		r.Header.Set("X-LumotionFlow-Request", "1")
 		r.Header.Set("X-Trim-Userid", "admin")
 		r.Header.Set("X-Trim-Username", "admin")
 		r.Header.Set("X-Trim-Isadmin", "true")

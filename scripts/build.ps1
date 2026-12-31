@@ -16,7 +16,7 @@ New-Item -ItemType Directory -Path $StudioDist -Force | Out-Null
 $StudioOldEnv = @{ CGO_ENABLED=$env:CGO_ENABLED; GOOS=$env:GOOS; GOARCH=$env:GOARCH; GOAMD64=$env:GOAMD64 }
 try {
     $env:CGO_ENABLED='0'; $env:GOOS='linux'; $env:GOARCH='amd64'; $env:GOAMD64='v1'
-    Invoke-StudioGo -GoArguments @('build','-trimpath','-ldflags','-s -w','-o',(Join-Path $StudioBinDir 'shootdesk'),'.')
+    Invoke-StudioGo -GoArguments @('build','-trimpath','-ldflags','-s -w','-o',(Join-Path $StudioBinDir 'lumotionflow'),'.')
 } finally {
     foreach ($StudioKey in $StudioOldEnv.Keys) { Set-Item -Path "Env:$StudioKey" -Value $StudioOldEnv[$StudioKey] }
 }
@@ -24,7 +24,7 @@ try {
 Invoke-StudioGo -GoArguments @('mod','download','all')
 Invoke-StudioGo -GoArguments @('run','./cmd/packtool','--notices',(Join-Path $StudioPackage 'app/THIRD_PARTY_NOTICES.txt'))
 # Only retired generated package inputs are removed; application data is elsewhere.
-foreach ($StudioRetiredInput in @('app/bin/feishu-probe','app/FEISHU_THIRD_PARTY_NOTICES.txt')) {
+foreach ($StudioRetiredInput in @('app/bin/shootdesk','app/bin/feishu-probe','app/FEISHU_THIRD_PARTY_NOTICES.txt')) {
     $StudioRetiredPath=Join-Path $StudioPackage $StudioRetiredInput
     if (Test-Path -LiteralPath $StudioRetiredPath) { Remove-Item -LiteralPath $StudioRetiredPath -Force }
 }
@@ -45,9 +45,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw '飞牛安装包构建失败。' }
 } finally { Pop-Location }
 
-if (-not $Signed) { Invoke-StudioGo -GoArguments @('run','./cmd/packtool','--fix',(Join-Path $StudioDist 'shootdesk.fpk')) }
+if (-not $Signed) { Invoke-StudioGo -GoArguments @('run','./cmd/packtool','--fix',(Join-Path $StudioDist 'lumotionflow.fpk')) }
 
-$StudioVerifyArguments = @((Join-Path $StudioRoot 'scripts/verify-package.py'), (Join-Path $StudioDist 'shootdesk.fpk'))
+$StudioVerifyArguments = @((Join-Path $StudioRoot 'scripts/verify-package.py'), (Join-Path $StudioDist 'lumotionflow.fpk'))
 if ($Signed) { $StudioVerifyArguments += @('--signed','--cert',$CertPath) }
 else { $StudioVerifyArguments += '--strict-posix' }
 & python @StudioVerifyArguments

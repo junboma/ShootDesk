@@ -75,7 +75,7 @@ export async function renderPackagePosters(pkg, { loadCover } = {}) {
     for (const [index, page] of pages.entries()) {
       canvas.height = Math.max(1440, page.bottom + 215);
       paper(g, 1080, canvas.height);
-      tracked(g, '摄影档期  /  SHOOTDESK', 540, 95, `18px ${LATIN}`, 4, MUTED);
+      tracked(g, '拍摄档期  /  LUMOTION FLOW', 540, 95, `18px ${LATIN}`, 4, MUTED);
       if (index === 0) {
         tracked(g, '约拍价目', 540, 210, `54px ${SERIF}`, 19);
         rule(g, 454, 266, 172);
@@ -121,7 +121,7 @@ export async function renderPackagePosters(pkg, { loadCover } = {}) {
         block.lines.forEach((line, i) => g.fillText(line, 116, y + 62 + i * block.step));
       }
       rule(g, 508, canvas.height - 148, 64);
-      tracked(g, '摄影档期', 540, canvas.height - 100, `27px ${SERIF}`, 9);
+      tracked(g, '拍摄档期', 540, canvas.height - 100, `27px ${SERIF}`, 9);
       tracked(g, `${new Date().toLocaleDateString('zh-CN')}  ·  具体安排以预约确认为准${pages.length > 1 ? `  ·  ${index + 1}/${pages.length}` : ''}`, 540, canvas.height - 56, `17px ${SERIF}`, 1, MUTED);
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('图片生成失败');

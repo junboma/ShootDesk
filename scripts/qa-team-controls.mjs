@@ -8,7 +8,7 @@ let role='admin';
 const availability={mode:'weekly',weekly:Object.fromEntries([0,1,2,3,4,5,6].map(d=>[d,[{start:'09:00',end:'18:00'}]])),overrides:[]};
 const state=()=>({revision:1,user:{memberId:'p',name:'摄影师张三很长的姓名',role,workRoles:['photographer','makeup','assistant']},members:[{id:'p',name:'摄影师张三很长的姓名',role,workRoles:['photographer','makeup','assistant'],active:true,availability},{id:'q',name:'李四',role:'photographer',workRoles:['photographer'],active:true,availability}],bookings:[],customers:[],packages:[],payments:[],dailyIncome:[],contracts:[],contractTemplates:[],contractExports:[],staffWorkflows:[],media:[],shares:[],features:{deadlineReminders:true},settings:{availability},feishuApp:{configured:false}});
 const server=http.createServer((req,res)=>{
- const route=new URL(req.url,'http://localhost').pathname.replace('/app/shootdesk','');
+ const route=new URL(req.url,'http://localhost').pathname.replace('/app/lumotionflow','');
  if(route.startsWith('/api/')){
   res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
   if(route==='/api/state')return res.end(JSON.stringify(state()));
@@ -23,14 +23,14 @@ const server=http.createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true}),errors=[],results=[];
-const output=process.env.SHOOTDESK_QA_OUTPUT||path.join(os.tmpdir(),'shootdesk-team-controls-075');fs.mkdirSync(output,{recursive:true});
+const output=process.env.LUMOTIONFLOW_QA_OUTPUT||path.join(os.tmpdir(),'lumotionflow-team-controls-075');fs.mkdirSync(output,{recursive:true});
 try{
  for(const currentRole of ['admin','photographer'])for(const width of [320,360,375,390,411,414,430,432,480,768,1024,1280]){
   // Hypothetical density profiles for a 1440x3200 panel, not a reading from
   // the user's device: WebView/display settings determine its actual viewport.
   const mobile=width<=480,dpr=mobile?1440/width:1,height=mobile?Math.round(3200/dpr):950;
   role=currentRole;const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr,isMobile:mobile,hasTouch:width<=1024});page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/app/shootdesk/`);await page.locator('#profile .avatar').waitFor({state:'attached'});
+  await page.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await page.locator('#profile .avatar').waitFor({state:'attached'});
   await page.locator('.sidebar [data-nav=team]').evaluate(el=>el.click());
   await page.locator('.team-calendar-person>.ui-picker-trigger').waitFor();
   const measure=await page.locator('.team-calendar-person').evaluate(holder=>{

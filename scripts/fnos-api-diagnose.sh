@@ -23,7 +23,7 @@ report_runtime_environment() {
     case "$name" in
       TRIM_API_TOKEN) token="$value"; token_seen=yes ;;
       TRIM_APPNAME|TRIM_USERNAME)
-        if [ "$value" = shootdesk ]; then printf '%s_matches_shootdesk=yes\n' "$name"; else printf '%s_matches_shootdesk=no\n' "$name"; fi ;;
+        if [ "$value" = lumotionflow ]; then printf '%s_matches_lumotionflow=yes\n' "$name"; else printf '%s_matches_lumotionflow=no\n' "$name"; fi ;;
       TRIM_UID|TRIM_GID|TRIM_RUN_UID|TRIM_RUN_GID) report_number "$name" "$value" ;;
       TRIM_APPVER|TRIM_SYS_VERSION)
         if [[ "$value" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then printf '%s=%s\n' "$name" "$value"; else printf '%s=unexpected-format\n' "$name"; fi ;;
@@ -40,8 +40,8 @@ report_runtime_environment() {
 }
 
 main() {
-  local app_root=/var/apps/shootdesk pid="" binary="" expected="" scope
-  printf '%s\n' 'ShootDesk fnOS API diagnostic v1 (read-only)'
+  local app_root=/var/apps/lumotionflow pid="" binary="" expected="" scope
+  printf '%s\n' 'Lumotion Flow fnOS API diagnostic v1 (read-only)'
   report_number diagnostic_user_uid "$(id -u)"
   if [ ! -f "$app_root/manifest" ]; then printf '%s\n' 'app_manifest=not-found'; return 1; fi
   printf '%s\n' 'app_manifest=found'
@@ -58,7 +58,7 @@ main() {
   [ -d "/proc/$pid" ] || { printf '%s\n' 'app_process=not-running'; return 1; }
   printf 'app_pid=%s\n' "$pid"
   binary="$(readlink "/proc/$pid/exe" 2>/dev/null || true)"
-  expected="$(readlink -f "$app_root/target/bin/shootdesk" 2>/dev/null || true)"
+  expected="$(readlink -f "$app_root/target/bin/lumotionflow" 2>/dev/null || true)"
   if [ -n "$expected" ] && { [ "$binary" = "$expected" ] || [ "$binary" = "$expected (deleted)" ]; }; then
     printf '%s\n' 'process_binary_matches_app=yes'
   else

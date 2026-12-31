@@ -10,7 +10,7 @@ const user={memberId:'p',name:'摄影师测试',role:'admin',workRoles:['photogr
 let state={revision:1,user,members:[{id:'p',name:user.name,role:'admin',workRoles:['photographer'],active:true,availability}],bookings:[{id:'b',kind:'shoot',title:'长中文标题测试人像摄影',category:'人像摄影',photographerId:'p',start:day+'T16:00',end:day+'T17:00',status:'confirmed',assistantIds:[],editable:true,pricing:{mode:'custom',totalCents:16800},customerId:'c',location:'彩虹沙滩'}],customers:[{id:'c',name:'测试客户',ownerId:'p',phone:'13800000000',notes:'备注',tags:[]}],packages:[{id:'pkg',name:'人像摄影',published:true,priceCents:16800,unit:'套',durationMinutes:60,retouchedPhotos:9,originalPhotos:20,extraPhotoPriceCents:2000}],media:[],payments:[],shares:[],dailyIncome:[],contracts:[],contractTemplates:[],contractExports:[],staffWorkflows:[],features:{deadlineReminders:true},settings:{availability,amapKey:'test-map-key-1234567890',amapCity:'厦门'},mapConfigured:true,mapKeyConfigured:true,mapSecretConfigured:true,weatherKey:'local-test-weather-key',feishuApp:{configured:false}};
 let rejectSave=false;const writes=[];
 const server=http.createServer((req,res)=>{
- const route=new URL(req.url,'http://localhost').pathname.replace('/app/shootdesk','');
+ const route=new URL(req.url,'http://localhost').pathname.replace('/app/lumotionflow','');
  if(route.startsWith('/api/')){
   res.setHeader('Content-Type','application/json');
   if(req.method==='PATCH'&&route==='/api/settings'){
@@ -31,10 +31,10 @@ const server=http.createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true}),errors=[],results=[];
-const output=process.env.SHOOTDESK_QA_OUTPUT||path.join(os.tmpdir(),'shootdesk-ui-061');fs.mkdirSync(output,{recursive:true});
+const output=process.env.LUMOTIONFLOW_QA_OUTPUT||path.join(os.tmpdir(),'lumotionflow-ui-061');fs.mkdirSync(output,{recursive:true});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:950}});page.on('pageerror',error=>errors.push(error.message));
- await page.goto(`http://127.0.0.1:${server.address().port}/app/shootdesk/`);await page.locator('#profile .avatar').waitFor();
+ await page.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await page.locator('#profile .avatar').waitFor();
  for(const width of [320,360,390,430,768,1280]){
   await page.setViewportSize({width,height:950});
   for(const view of ['schedule','customers','packages','media','team','settings','workspace']){
@@ -56,7 +56,7 @@ try{
  assert.equal(await page.locator('[name=amapCity]').inputValue(),'泉州');assert.equal(await page.locator('#editor').evaluate(dialog=>dialog.open),true);
  await page.locator('#save').click();await page.waitForFunction(()=>!document.querySelector('#editor').open);assert.equal(state.settings.amapCity,'泉州');assert.equal(writes.length,2);
  await page.locator('[data-gallery="settings"]').first().click();await page.locator('#dialog-title').filter({hasText:'客片根文件夹'}).waitFor();await page.locator('#editor [data-close]').last().click();
- const picker=await browser.newPage({viewport:{width:390,height:800}});picker.on('pageerror',error=>errors.push(error.message));await picker.goto(`http://127.0.0.1:${server.address().port}/app/shootdesk/map-picker.html`);
+ const picker=await browser.newPage({viewport:{width:390,height:800}});picker.on('pageerror',error=>errors.push(error.message));await picker.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/map-picker.html`);
  assert.equal(await picker.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--green').trim()),'#177e75');assert.ok(await picker.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await picker.close();
  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({results,writes:writes.length,errors},null,2));
  console.log(`PASS ${results.length} page/width layouts; 6 editor sizes; failed-save draft and retry; screenshots: ${output}`);

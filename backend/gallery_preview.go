@@ -44,7 +44,7 @@ func galleryImageVariants() [2]galleryImageVariant {
 // runtime need additional memory. One decoder runs at a time.
 func galleryPreviewPixelLimit() int64 {
 	budget := int64(512)
-	raw := os.Getenv("SHOOTDESK_PREVIEW_MEMORY_MB")
+	raw := os.Getenv("LUMOTIONFLOW_PREVIEW_MEMORY_MB")
 	if configured, err := strconv.ParseInt(raw, 10, 64); err == nil && configured >= 64 && configured <= 2048 {
 		budget = configured
 	}

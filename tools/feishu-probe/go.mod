@@ -1,4 +1,4 @@
-module shootdesk/feishu-probe
+module lumotionflow/feishu-probe
 
 go 1.26.0
 

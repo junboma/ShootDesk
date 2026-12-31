@@ -299,13 +299,13 @@ func notificationMessage(after State, route, method, resultID string) string {
 			if status == "" {
 				status = "待确认"
 			}
-			text = fmt.Sprintf("【摄影档期】%s\n拍摄：%s\n时间：%s 至 %s（北京时间）\n地点：%s\n摄影师：%s\n状态：%s", action, s(b, "title"), formatNotificationTime(s(b, "start")), formatNotificationTime(s(b, "end")), notificationLocation(b), memberName(after, s(b, "photographerId")), status)
+			text = fmt.Sprintf("【拍摄档期】%s\n拍摄：%s\n时间：%s 至 %s（北京时间）\n地点：%s\n摄影师：%s\n状态：%s", action, s(b, "title"), formatNotificationTime(s(b, "start")), formatNotificationTime(s(b, "end")), notificationLocation(b), memberName(after, s(b, "photographerId")), status)
 		}
 	}
 	if parts[0] == "payments" && method == "POST" {
 		if p := find(after.Payments, resultID); p != nil {
 			label := map[string]string{"receipt": "收款", "refund": "退款"}[s(p, "type")]
-			text = fmt.Sprintf("【摄影档期】登记%s\n预约：%s\n金额：¥%.2f\n日期：%s", label, paymentBookingTitle(after, s(p, "bookingId")), float64(n(p, "amountCents"))/100, s(p, "date"))
+			text = fmt.Sprintf("【拍摄档期】登记%s\n预约：%s\n金额：¥%.2f\n日期：%s", label, paymentBookingTitle(after, s(p, "bookingId")), float64(n(p, "amountCents"))/100, s(p, "date"))
 		}
 	}
 	return text

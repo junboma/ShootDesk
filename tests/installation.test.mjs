@@ -9,12 +9,12 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = file => readFileSync(path.join(root, file), 'utf8');
 
-test('ShootDesk 注册包名、启动项、网关、授权与程序文件统一',()=>{
- const manifest=read('package/manifest');assert.match(manifest,/^appname=shootdesk$/m);assert.match(manifest,/^desktop_applaunchname=shootdesk\.main$/m);
- const ui=JSON.parse(read('package/app/ui/config'))['.url']['shootdesk.main'];assert.equal(ui.gatewayPrefix,'/app/shootdesk');assert.equal(ui.url,'/app/shootdesk');
- const privilege=JSON.parse(read('package/config/privilege'));assert.equal(privilege.username,'shootdesk');assert.equal(privilege.groupname,'shootdesk');
- assert.ok(read('package/cmd/main').includes('/bin/shootdesk"'));assert.ok(read('scripts/build.ps1').includes("'shootdesk.fpk'"));assert.ok(read('scripts/dev.ps1').includes("'shootdesk.exe'"));
- assert.ok(read('package/app/www/gallery.js').includes("appName:'shootdesk'"));assert.ok(read('package/app/www/gallery-callback.js').includes("appName:'shootdesk'"));
+test('Lumotion Flow 注册包名、启动项、网关、授权与程序文件统一',()=>{
+ const manifest=read('package/manifest');assert.match(manifest,/^appname=lumotionflow$/m);assert.match(manifest,/^desktop_applaunchname=lumotionflow\.main$/m);
+ const ui=JSON.parse(read('package/app/ui/config'))['.url']['lumotionflow.main'];assert.equal(ui.gatewayPrefix,'/app/lumotionflow');assert.equal(ui.url,'/app/lumotionflow');
+ const privilege=JSON.parse(read('package/config/privilege'));assert.equal(privilege.username,'lumotionflow');assert.equal(privilege.groupname,'lumotionflow');
+ assert.ok(read('package/cmd/main').includes('/bin/lumotionflow"'));assert.ok(read('scripts/build.ps1').includes("'lumotionflow.fpk'"));assert.ok(read('scripts/dev.ps1').includes("'lumotionflow.exe'"));
+ assert.ok(read('package/app/www/gallery.js').includes("appName:'lumotionflow'"));assert.ok(read('package/app/www/gallery-callback.js').includes("appName:'lumotionflow'"));
 });
 
 test('安装清单、前端显示与开发包版本一致',()=>{
@@ -25,7 +25,7 @@ test('安装清单、前端显示与开发包版本一致',()=>{
 const bash = process.platform === 'win32' ? path.join(process.env.ProgramFiles || 'C:/Program Files', 'Git/bin/bash.exe') : 'bash';
 
 test('启动判定比较进程已有 API token 与系统新 token，且不输出凭据',t=>{
- const folder=mkdtempSync(path.join(tmpdir(),'shootdesk-api-token-'));t.after(()=>rmSync(folder,{recursive:true,force:true}));
+ const folder=mkdtempSync(path.join(tmpdir(),'lumotionflow-api-token-'));t.after(()=>rmSync(folder,{recursive:true,force:true}));
  const envFile=path.join(folder,'process.env');
  const functions=read('package/cmd/main').split('case "${1:-}" in')[0];
  const harness=functions+`\nrunning_api_token_matches "${envFile.replaceAll('\\','/')}"\n`;
@@ -41,11 +41,11 @@ test('启动判定比较进程已有 API token 与系统新 token，且不输出
 });
 
 test('已有进程的 API 凭据变化后，真实启动流程停止旧进程再启动；相同凭据保持幂等',t=>{
- const folder=mkdtempSync(path.join(tmpdir(),'shootdesk-token-start-'));t.after(()=>rmSync(folder,{recursive:true,force:true}));
+ const folder=mkdtempSync(path.join(tmpdir(),'lumotionflow-token-start-'));t.after(()=>rmSync(folder,{recursive:true,force:true}));
  const target=path.join(folder,'target'),data=path.join(folder,'data');mkdirSync(path.join(target,'bin'),{recursive:true});mkdirSync(data);
  const unix=p=>p.replaceAll('\\','/');
  writeFileSync(path.join(target,'setup.sh'),read('package/app/setup.sh'));
- writeFileSync(path.join(target,'bin/shootdesk'),'#!/bin/bash\nprintf "launch\\n" >> "$TEST_TRACE"\ntouch "$READY_FILE"\nsleep 0.1\n');
+ writeFileSync(path.join(target,'bin/lumotionflow'),'#!/bin/bash\nprintf "launch\\n" >> "$TEST_TRACE"\ntouch "$READY_FILE"\nsleep 0.1\n');
  const envFile=path.join(folder,'environ'),trace=path.join(folder,'trace'),oldReady=path.join(folder,'old-ready');
  writeFileSync(envFile,Buffer.from('TRIM_API_TOKEN=dummy-old\0'));
  const controller=read('package/cmd/main').split('case "${1:-}" in')[0].replace('"/proc/$current_pid/environ"','"$TEST_PROCESS_ENV"')+`
@@ -71,7 +71,7 @@ test('Linux 安装脚本包含正确 shebang 且不携带 CRLF',()=>{
 });
 
 test('启动或安装无法加载 setup.sh 时写入用户可见错误',t=>{
- const folder=mkdtempSync(path.join(tmpdir(),'shootdesk-bootstrap-'));t.after(()=>rmSync(folder,{recursive:true,force:true}));
+ const folder=mkdtempSync(path.join(tmpdir(),'lumotionflow-bootstrap-'));t.after(()=>rmSync(folder,{recursive:true,force:true}));
  const target=path.join(folder,'target'),data=path.join(folder,'data');mkdirSync(target);mkdirSync(data);
  for(const file of ['install_callback','main']){
   const log=path.join(folder,file+'.log');
@@ -81,9 +81,9 @@ test('启动或安装无法加载 setup.sh 时写入用户可见错误',t=>{
  }
 });
 test('安装回调与 0.2.11 一致只准备环境，不提前启动服务',t=>{
- const folder=mkdtempSync(path.join(tmpdir(),'shootdesk install '));t.after(()=>rmSync(folder,{recursive:true,force:true}));
+ const folder=mkdtempSync(path.join(tmpdir(),'lumotionflow install '));t.after(()=>rmSync(folder,{recursive:true,force:true}));
  const target=path.join(folder,'target'),cmd=path.join(folder,'cmd');mkdirSync(path.join(target,'bin'),{recursive:true});mkdirSync(cmd);
- writeFileSync(path.join(target,'setup.sh'),read('package/app/setup.sh'));writeFileSync(path.join(target,'bin/shootdesk'),'program');
+ writeFileSync(path.join(target,'setup.sh'),read('package/app/setup.sh'));writeFileSync(path.join(target,'bin/lumotionflow'),'program');
  writeFileSync(path.join(cmd,'install_callback'),read('package/cmd/install_callback'));
  writeFileSync(path.join(cmd,'main'),'#!/bin/bash\n[ "$1" = start ] || exit 9\nprintf "controller-start"\nexit "${INSTALL_TEST_EXIT:-0}"\n');
  const run=code=>spawnSync(bash,[path.join(cmd,'install_callback')],{cwd:root,encoding:'utf8',env:{...process.env,MSYS_NO_PATHCONV:'1',TRIM_APPDEST:target.replaceAll('\\','/'),wizard_public_port:'39271',INSTALL_TEST_EXIT:code,TRIM_TEMP_LOGFILE:''}});
@@ -91,7 +91,7 @@ test('安装回调与 0.2.11 一致只准备环境，不提前启动服务',t=>{
  const ignoredStart=run('7');assert.equal(ignoredStart.status,0,ignoredStart.stderr);assert.equal(ignoredStart.stdout,'');
 });
 test('安装权限初始化只处理随包程序，缺失拒绝并校验链接保护',t=>{
- const folder=mkdtempSync(path.join(tmpdir(),'shootdesk-permissions-'));t.after(()=>rmSync(folder,{recursive:true,force:true}));mkdirSync(path.join(folder,'bin'));writeFileSync(path.join(folder,'bin/shootdesk'),'binary');
+ const folder=mkdtempSync(path.join(tmpdir(),'lumotionflow-permissions-'));t.after(()=>rmSync(folder,{recursive:true,force:true}));mkdirSync(path.join(folder,'bin'));writeFileSync(path.join(folder,'bin/lumotionflow'),'binary');
  const result=spawnSync(bash,['-c','. package/app/setup.sh; prepare_runtime_permissions'],{cwd:root,encoding:'utf8',env:{...process.env,TRIM_APPDEST:folder.replaceAll('\\','/'),MSYS_NO_PATHCONV:'1'}});
  if(result.error?.code==='ENOENT'){t.skip('Bash unavailable');return;}assert.equal(result.status,0,result.stderr);
  const missing=spawnSync(bash,['-c','. package/app/setup.sh; prepare_runtime_permissions'],{cwd:root,encoding:'utf8',env:{...process.env,TRIM_APPDEST:folder.replaceAll('\\','/')+'/missing',MSYS_NO_PATHCONV:'1'}});assert.notEqual(missing.status,0);
@@ -108,7 +108,7 @@ test('安装、升级和配置向导均不收集路径或套餐端口', () => {
  }
  assert.ok(/^checkport=false$/m.test(read('package/manifest')));
  assert.ok(/^disable_authorization_path=false$/m.test(read('package/manifest')));
- assert.equal(JSON.parse(read('package/config/resource'))['data-share'].shares[0].name,'shootdesk/photos');
+ assert.equal(JSON.parse(read('package/config/resource'))['data-share'].shares[0].name,'lumotionflow/photos');
  const main=read('package/cmd/main');
  assert.ok(!main.includes('--public-port'));
  assert.ok(!main.includes('INSTALL_GALLERY_ROOT'));

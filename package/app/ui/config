@@ -1,13 +1,13 @@
 {
   ".url": {
-    "shootdesk.main": {
-      "title": "摄影档期",
+    "lumotionflow.main": {
+      "title": "拍摄档期",
       "icon": "images/icon_{0}.png",
       "type": "iframe",
       "protocol": "",
-      "gatewayPrefix": "/app/shootdesk",
+      "gatewayPrefix": "/app/lumotionflow",
       "gatewaySocket": "app.sock",
-      "url": "/app/shootdesk",
+      "url": "/app/lumotionflow",
       "allUsers": true
     }
   }

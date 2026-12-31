@@ -1,4 +1,4 @@
-# ShootDesk agent instructions
+# Lumotion Flow agent instructions
 
 ## fnOS 开发规范（必须遵守）
 

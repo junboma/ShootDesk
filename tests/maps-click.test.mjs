@@ -14,7 +14,7 @@ test('HTTP 环境没有 randomUUID 时，点击地图仍创建窗口并握手',t
  globalThis.window={addEventListener(_,fn){receive=fn;},removeEventListener(){}};
  globalThis.document={querySelector(){return root;},createElement(){return dialog;},addEventListener(){},body:{append(){}}};
  createMaps({getState:()=>({mapConfigured:true})}).bind();
- assert.doesNotThrow(()=>click());assert.equal(shown,1);assert.equal(frame.src,'/app/shootdesk/api/maps/picker');
- receive({origin:location.origin,source:frame.contentWindow,data:{type:'shootdesk-map-ready'}});
+ assert.doesNotThrow(()=>click());assert.equal(shown,1);assert.equal(frame.src,'/app/lumotionflow/api/maps/picker');
+ receive({origin:location.origin,source:frame.contentWindow,data:{type:'lumotionflow-map-ready'}});
  assert.equal(init.query,'彩虹沙滩');assert.match(init.token,/^[a-f0-9]{32}$/);
 });

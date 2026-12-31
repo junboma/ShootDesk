@@ -4,8 +4,8 @@ import {createBackupDownload} from '../package/app/www/api-client.js';
 
 test('完整备份保持blob，不解析或重新序列化成功正文',async()=>{
  const blob=new Blob(['{"images":{"example":"payload"}}']);let options;
- const download=createBackupDownload({base:'/app/shootdesk',getSession:()=>1,onUnauthorized:async()=>{},fetcher:async(route,init)=>{assert.equal(route,'/app/shootdesk/api/backup');options=init;return {ok:true,headers:new Headers({'Content-Type':'application/json; charset=utf-8'}),blob:async()=>blob,json(){throw Error('成功正文不应进入JSON解析');}};}});
- assert.deepEqual(await download(),{blob,filename:'shootdesk-backup.json'});assert.equal(options.cache,'no-store');assert.equal(options.credentials,'same-origin');
+ const download=createBackupDownload({base:'/app/lumotionflow',getSession:()=>1,onUnauthorized:async()=>{},fetcher:async(route,init)=>{assert.equal(route,'/app/lumotionflow/api/backup');options=init;return {ok:true,headers:new Headers({'Content-Type':'application/json; charset=utf-8'}),blob:async()=>blob,json(){throw Error('成功正文不应进入JSON解析');}};}});
+ assert.deepEqual(await download(),{blob,filename:'lumotionflow-backup.json'});assert.equal(options.cache,'no-store');assert.equal(options.credentials,'same-origin');
 });
 
 test('损坏和超限备份返回可展示错误，不读取下载blob',async()=>{

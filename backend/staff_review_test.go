@@ -207,7 +207,7 @@ func TestStaffReviewApprovalResultIncludesActorTimeAndBookingLink(t *testing.T) 
 	must(err)
 	var raw string
 	must(f.store.db.QueryRow("SELECT body FROM app_staff_jobs WHERE logical_key LIKE '%request:review_request'").Scan(&raw))
-	for _, part := range []string{"处理人", "2026-12-30 20:00:00", "https://nas.example.test/app/shootdesk/#booking=formal_booking"} {
+	for _, part := range []string{"处理人", "2026-12-30 20:00:00", "https://nas.example.test/app/lumotionflow/#booking=formal_booking"} {
 		if !strings.Contains(raw, part) {
 			t.Fatalf("missing approval result field %s", part)
 		}

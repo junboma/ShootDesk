@@ -2,21 +2,21 @@
 
 普通手动测试优先通过飞牛应用中心上传 FPK 并完成安装向导。重复安装测试、设备端调试和自动化流程可以使用 fnOS 设备上的 `appcenter-cli`。
 
-以下命令在 fnOS 测试设备上执行。本项目应用标识为 `shootdesk`，FPK 构建方法见项目 README；本机 Windows 的构建和单元测试不代表 NAS 安装已经验证。
+以下命令在 fnOS 测试设备上执行。本项目应用标识为 `lumotionflow`，FPK 构建方法见项目 README；本机 Windows 的构建和单元测试不代表 NAS 安装已经验证。
 
 ## 从 FPK 安装
 
-将构建好的 `shootdesk.fpk` 复制到测试设备，然后执行：
+将构建好的 `lumotionflow.fpk` 复制到测试设备，然后执行：
 
 ```bash
-appcenter-cli install-fpk shootdesk.fpk
+appcenter-cli install-fpk lumotionflow.fpk
 ```
 
 本项目仅通过飞牛桌面统一网关打开，不再提供公开套餐展示端口；安装、升级及配置向导均不要求填写端口或客片路径。
 
-安装后在“设置与备份 → 客片存储”点击“选择目录”。既有根目录保持不变。账号在应用首次打开后初始化，数据库使用内置 SQLite；不要传入旧的 `wizard_public_port`、`wizard_gallery_root` 或通用示例中的数据库／端口字段。
+安装后在“设置与备份 → 客片存储”点击“选择目录”。既有根目录保持不变。账号在应用首次打开后初始化，数据库使用内置 SQLite；无需额外传入数据库或端口字段。
 
-套餐选择“导出图片”保存 PNG 后发送，或填写已有飞书文档链接；无需为套餐额外配置域名或端口。旧套餐分享链接升级后停用，原记录以已撤销形式保留在历史备份中。
+套餐选择“导出图片”保存 PNG 后发送，或填写已有飞书文档链接；无需为套餐额外配置域名或端口。
 
 CLI 的通用 `--env` 能力可参考官方文档，当前包没有需要传入的业务安装字段。任何含密码、Token 的其他测试环境文件都应放在 `.local/` 或仓库外，不纳入源码、FPK、日志或截图，不能放入 `package/`。
 
@@ -29,7 +29,7 @@ cd /path/to/project/package
 appcenter-cli install-local
 ```
 
-本项目的包根目录是 `package/`，不是包含 `backend/` 和 `scripts/` 的仓库根目录。`install-local` 完成本地打包和安装；它不能替代本项目的 Go 编译步骤。本包无须传入业务向导参数；通用 `--env` 能力不代表仍要填写旧端口字段。
+本项目的包根目录是 `package/`，不是包含 `backend/` 和 `scripts/` 的仓库根目录。`install-local` 完成本地打包和安装；它不能替代本项目的 Go 编译步骤。本包无须传入业务向导参数；通用 `--env` 能力不代表本应用需要向导参数。
 
 ## 安装位置与应用管理
 
@@ -49,15 +49,15 @@ appcenter-cli default-volume 1
 
 ```bash
 appcenter-cli list
-appcenter-cli stop shootdesk
-appcenter-cli start shootdesk
+appcenter-cli stop lumotionflow
+appcenter-cli start lumotionflow
 ```
 
 安装回调只准备文件及运行权限并退出；实际服务由 fnOS 在 START 上下文调用 `cmd/main start` 启动。手动停启命令用于验证生命周期；停止期间应用暂时不可访问。
 
 ## 发布前实机验收
 
-1. 使用同一份最终签名 FPK 在干净的 fnOS 测试环境安装，记录包版本、SHA256、系统及客户端版本；检查说明向导、桌面及手机统一网关入口。手机目录选择和授权需飞牛 App 1.34.0 及以上。本包不应要求套餐公开端口或旧业务安装环境字段。
+1. 使用同一份最终签名 FPK 在干净的 fnOS 测试环境安装，记录包版本、SHA256、系统及客户端版本；检查说明向导、桌面及手机统一网关入口。手机目录选择和授权需飞牛 App 1.34.0 及以上。本包不应要求套餐公开端口或额外业务安装字段。
 2. 核对安装后的 `cmd/`、`target/bin/`、`target/www/`、`manifest` 的实际 owner、mode 与 ACL，确认服务程序和 hook 能按平台方式执行，其他普通 NAS 用户不能修改程序和前端。Windows fnpack 的归档位不能替代此项实测，也不能单凭归档位断言安装失败。
 3. 完成管理员初始化及各角色登录；验证统一网关、客片根目录授权与当前 NAS 用户 ACL，包含撤销读取/写入权限后立即拒绝操作，以及不在预约范围内的客户资料不可见。
 4. 验证停止、启动、设备重启和带数据升级后的账号、预约、附件及配置。升级或卸载前导出业务备份并验证可恢复性，另行备份外部客片文件。当前附件故障的恢复前诊断快照与完整备份分别核对。

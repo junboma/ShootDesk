@@ -11,7 +11,7 @@ let state={revision:1,user,members:[{id:'p',name:user.name,role:'admin',workRole
 let rejectSave=false;const writes=[];
 const feishu={enabled:true,appReady:true,runtime:{status:'connected'},bindings:2,pendingBindings:1,used:12,config:{tasks:true,calendar:true,bitable:true,monthlyBudget:1000,pollMinutes:60,calendarId:'cal_local',baseToken:'base_local',tableId:'table_local'}};
 const server=http.createServer((req,res)=>{
- const route=new URL(req.url,'http://localhost').pathname.replace('/app/shootdesk','');
+ const route=new URL(req.url,'http://localhost').pathname.replace('/app/lumotionflow','');
  if(route.startsWith('/api/')){
   res.setHeader('Content-Type','application/json');
   if(route==='/api/staff'&&req.method==='POST'){
@@ -36,11 +36,11 @@ const server=http.createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true}),errors=[],results=[];
-const output=process.env.SHOOTDESK_QA_OUTPUT||path.join(os.tmpdir(),'shootdesk-enterprise-067');fs.mkdirSync(output,{recursive:true});
+const output=process.env.LUMOTIONFLOW_QA_OUTPUT||path.join(os.tmpdir(),'lumotionflow-enterprise-067');fs.mkdirSync(output,{recursive:true});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:950}});page.on('pageerror',error=>errors.push(error.message));
  await page.context().route('https://open.feishu.cn/**',route=>route.fulfill({contentType:'text/html',body:'<title>Official documentation click regression</title>'}));
- await page.goto(`http://127.0.0.1:${server.address().port}/app/shootdesk/`);await page.locator('#profile .avatar').waitFor();
+ await page.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await page.locator('#profile .avatar').waitFor();
  for(const width of [320,360,390,430,768,1280]){
   await page.setViewportSize({width,height:950});
   for(const view of ['schedule','customers','packages','media','team','settings','workspace']){

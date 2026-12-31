@@ -6,7 +6,7 @@ export function createBackupDownload({base,getSession,onUnauthorized,fetcher=(..
  return async function downloadBackup(){
   const session=getSession();
   const requireSession=()=>{if(session!==getSession()){const error=Error('登录状态已变化，请在当前账号中重新操作。');error.staleSession=true;throw error;}};
-  const response=await fetcher(base+'/api/backup',{headers:{'X-ShootDesk-Request':'1'},credentials:'same-origin',cache:'no-store'});
+  const response=await fetcher(base+'/api/backup',{headers:{'X-LumotionFlow-Request':'1'},credentials:'same-origin',cache:'no-store'});
   requireSession();
   if(!response.ok){
    let data;try{data=await response.json();}catch{}
@@ -16,7 +16,7 @@ export function createBackupDownload({base,getSession,onUnauthorized,fetcher=(..
   }
   if(response.headers.get('Content-Type')?.split(';',1)[0].trim().toLowerCase()!=='application/json')throw Error('备份响应格式异常，未生成下载文件；请检查 NAS 登录状态后重试');
   const blob=await response.blob();requireSession();
-  return {blob,filename:'shootdesk-backup.json'};
+  return {blob,filename:'lumotionflow-backup.json'};
  };
 }
 
@@ -33,7 +33,7 @@ export function createApiClient({base,getState,setState,getSession=()=>null,edit
     const editorWrite=payload!==undefined&&getBusy()&&editor.isCurrent(token)&&!!editor.baseline();
     let baseline=editorWrite?editor.baseline():(upload||rootSelection)?structuredClone(getState()):null;
     for(let attempt=0;attempt<4;attempt++){
-      const headers={'X-ShootDesk-Request':'1'},revision=baseline?.revision??getState()?.revision;
+      const headers={'X-LumotionFlow-Request':'1'},revision=baseline?.revision??getState()?.revision;
       const binary=payload?.uploadFile instanceof Blob;let target=route;
       if(binary){const {uploadFile,...metadata}=payload;target+='?'+new URLSearchParams(metadata);}
       if(payload!==undefined){headers['Content-Type']=binary?'application/octet-stream':'application/json';headers['If-Match']=String(revision);}

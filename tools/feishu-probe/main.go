@@ -124,7 +124,7 @@ func runWithInput(args []string, getenv func(string) string, out io.Writer, inpu
 		defer closeCancel()
 		client.CloseAndWait(closeCtx)
 	}()
-	emit("connecting", "正在验证飞书出站长连接；不读取 ShootDesk 数据，不开放监听端口。")
+	emit("connecting", "正在验证飞书出站长连接；不读取 Lumotion Flow 数据，不开放监听端口。")
 	select {
 	case <-ready:
 		emit("connected", "长连接已建立；这不代表卡片投递、回调和业务验证已通过。")

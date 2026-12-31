@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const sessionCookie = "shootdesk_session"
+const sessionCookie = "lumotionflow_session"
 const passwordRounds = 600000
 
 type authLimiter struct {
@@ -96,7 +96,7 @@ func accountIdentity(st State, id, username, uid string, version int) User {
 func (a *App) accountUser(st State, r *http.Request) User {
 	cookie, e := r.Cookie(sessionCookie)
 	if e != nil || !match(`^[a-f0-9]{64}$`, cookie.Value) {
-		fail(401, "请登录摄影档期")
+		fail(401, "请登录拍摄档期")
 	}
 	var id, username string
 	var version int
@@ -128,7 +128,7 @@ func authBody(w http.ResponseWriter, r *http.Request) M {
 	if r.Method != "POST" {
 		fail(405, "请求方法不支持")
 	}
-	if r.Header.Get("X-ShootDesk-Request") != "1" || r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+	if r.Header.Get("X-LumotionFlow-Request") != "1" || r.Header.Get("Sec-Fetch-Site") == "cross-site" {
 		fail(403, "请求来源不受信任")
 	}
 	typ, _, e := mime.ParseMediaType(r.Header.Get("Content-Type"))

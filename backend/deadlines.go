@@ -143,7 +143,7 @@ func deadlineReminders(st State, now time.Time) []deadlineReminder {
 			if kind == "payment" {
 				title = "客户收款"
 			}
-			body := fmt.Sprintf("【摄影档期】%s · %s\n预约：%s\n截止日期：%s\n摄影师：%s", title, label, s(b, "title"), due, memberName(st, s(b, "photographerId")))
+			body := fmt.Sprintf("【拍摄档期】%s · %s\n预约：%s\n截止日期：%s\n摄影师：%s", title, label, s(b, "title"), due, memberName(st, s(b, "photographerId")))
 			if kind == "payment" {
 				body += fmt.Sprintf("\n剩余未收：¥%.2f", float64(n(price, "totalCents")-net[s(b, "id")])/100)
 			}

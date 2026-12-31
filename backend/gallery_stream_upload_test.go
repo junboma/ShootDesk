@@ -26,7 +26,7 @@ func TestGalleryStreamUploadOverTwelveMB(t *testing.T) {
 	req, err := http.NewRequest("POST", f.server.URL+prefix+"/api/gallery-files?"+url.Values{"name": {"large.jpg"}, "expectedRoot": {root}, "expectedPath": {root}, "expectedSelection": {"null"}}.Encode(), bytes.NewReader(data))
 	must(err)
 	req.Header.Set("Content-Type", "application/octet-stream")
-	req.Header.Set("X-ShootDesk-Request", "1")
+	req.Header.Set("X-LumotionFlow-Request", "1")
 	req.Header.Set("X-Trim-Userid", "admin")
 	req.Header.Set("X-Trim-Username", "admin")
 	req.Header.Set("X-Trim-Isadmin", "true")

@@ -185,7 +185,7 @@ func TestGalleryUploadRechecksNASPermissionAfterReceivingBody(t *testing.T) {
 	reader := &galleryUploadTransitionReader{Reader: strings.NewReader("\x89PNG\r\n\x1a\n" + strings.Repeat("\x00", 32)), transition: func() { writable = false }}
 	query := url.Values{"name": {"a.png"}, "expectedRoot": {root}, "expectedPath": {root}, "expectedSelection": {"null"}}
 	r := httptest.NewRequest("POST", prefix+"/api/gallery-files?"+query.Encode(), reader)
-	r.Header.Set("X-ShootDesk-Request", "1")
+	r.Header.Set("X-LumotionFlow-Request", "1")
 	r.Header.Set("Content-Type", "application/octet-stream")
 	r.Header.Set("X-Trim-Userid", "1000")
 	r.Header.Set("X-Trim-Username", "admin")

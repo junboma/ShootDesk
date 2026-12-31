@@ -19,7 +19,7 @@ func TestFNAPICurrentEnvironmentTokenAndRequestContract(t *testing.T) {
 			t.Error("wrong API route")
 		}
 		var body M
-		if json.NewDecoder(r.Body).Decode(&body) != nil || s(body, "appName") != "shootdesk" || s(body, "req") != "trim.file.getSharedAccessibleFolders" || s(body, "reqId") == "" {
+		if json.NewDecoder(r.Body).Decode(&body) != nil || s(body, "appName") != "lumotionflow" || s(body, "req") != "trim.file.getSharedAccessibleFolders" || s(body, "reqId") == "" {
 			t.Error("wrong API payload")
 		}
 		received <- r.Header.Get("Authorization")

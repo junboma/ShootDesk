@@ -91,14 +91,14 @@ func openStore(dir string) (store *Store, err error) {
 		return nil, err
 	}
 	if version != 0 && version != 4 {
-		return nil, errors.New("数据库版本不受支持，请使用 摄影档期 当前格式")
+		return nil, errors.New("数据库版本不受支持，请使用 拍摄档期 当前格式")
 	}
 	var applicationID int
 	if err = db.QueryRow("PRAGMA application_id").Scan(&applicationID); err != nil {
 		return nil, err
 	}
 	if version != 0 && applicationID != 0x5344534b {
-		return nil, errors.New("数据库不属于 摄影档期，请使用独立数据目录")
+		return nil, errors.New("数据库不属于 拍摄档期，请使用独立数据目录")
 	}
 
 	var existingTables int
@@ -775,7 +775,7 @@ func (a *App) restoreBusiness(st *State, u User, b M) string {
 	if len(missing) > 0 {
 		// This deliberately fails validateBackup and never replaces a previous
 		// complete snapshot. Keep business records and all recoverable attachments.
-		before["application"] = "shootdesk-incomplete-recovery-snapshot"
+		before["application"] = "lumotionflow-incomplete-recovery-snapshot"
 		before["incomplete"] = true
 		before["missingOrDamagedImageIds"] = missing
 		name = "studio.pre-restore.incomplete-" + randomID(16) + ".json"
@@ -783,7 +783,7 @@ func (a *App) restoreBusiness(st *State, u User, b M) string {
 	}
 	raw := []byte(jsonText(before))
 	if len(missing) == 0 && restoreRequestBytes(len(raw)+1) > maxRestoreBytes {
-		before["application"] = "shootdesk-oversized-recovery-diagnostic"
+		before["application"] = "lumotionflow-oversized-recovery-diagnostic"
 		before["diagnosticReason"] = "exceeds-restore-request-limit"
 		name = "studio.pre-restore.oversized-" + randomID(16) + ".json"
 		warning = "恢复已完成；恢复前数据超过 100 MiB 恢复请求限制，已另存超限诊断快照 " + name + "（不可作为完整备份导入），原完整恢复前备份保持不变"

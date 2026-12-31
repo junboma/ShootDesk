@@ -1,6 +1,6 @@
 {
   "data-share": {
-    "shares": [{ "name": "shootdesk/photos" }]
+    "shares": [{ "name": "lumotionflow/photos" }]
   },
   "api-scope": ["trim.file.sharedAccess", "trim.file.userAcl", "trim.file.path"]
 }

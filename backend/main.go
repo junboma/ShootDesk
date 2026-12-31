@@ -127,9 +127,9 @@ func run() error {
 		defer os.Remove(*ready)
 	}
 	if *dev {
-		log.Printf("摄影档期 Go + SQLite: http://%s%s", privateListener.Addr(), prefix)
+		log.Printf("拍摄档期 Go + SQLite: http://%s%s", privateListener.Addr(), prefix)
 	} else {
-		log.Printf("摄影档期 Go + SQLite 已启动（统一网关）")
+		log.Printf("拍摄档期 Go + SQLite 已启动（统一网关）")
 	}
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)

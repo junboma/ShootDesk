@@ -4,7 +4,7 @@ import {escapeHTML as esc} from './ui.js';
 // application subpage routes: each field supplies the corresponding menu path.
 const root='https://open.feishu.cn/';
 const docs={
- developer:root+'app', explorer:root+'api-explorer', admin:'https://www.feishu.cn/admin', course:root+'document/course', workspace:'/app/shootdesk',
+ developer:root+'app', explorer:root+'api-explorer', admin:'https://www.feishu.cn/admin', course:root+'document/course', workspace:'/app/lumotionflow',
  setup:root+'document/uAjLw4CM/uMzNwEjLzcDMx4yM3ATM/develop-a-card-interactive-bot/faqs',
  customBot:root+'document/ukTMukTMukTM/ucTM5YjL3ETO24yNxkjN',
  tenant:root+'document/uAjLw4CM/ukTMukTMukTM/tenant-v2/tenant/query',
@@ -35,7 +35,7 @@ const fields={
  appId:['开发者后台 → 选择当前企业及自建应用 → 基础信息 → 凭证与基础信息 → 应用凭证。复制 App ID，必须与下方密钥来自同一应用。',[['developer','打开开发者后台'],['setup','查看凭据位置']]],
  appSecret:['与 App ID 在同一应用的“凭证与基础信息”页面获取。仅提交到本系统服务端，保存后不回显；已有密钥可留空保留。更换应用须填写对应的新密钥，人员需重新绑定。',[['developer','打开开发者后台'],['setup','查看应用配置']]],
  tenantKey:['API 调试台 → 选择当前应用 → 搜索“获取企业信息” → 使用应用身份 tenant_access_token 调试 GET /tenant/v2/tenant/query。需 tenant:tenant:readonly。只复制 data.tenant.tenant_key，不是 display_id、企业名称或员工 ID。',[['explorer','打开 API 调试台'],['tenant','获取企业信息文档']]],
- detailBaseUrl:['填写员工设备能访问并登录的 NAS 根地址，例如 https://nas.example.com。也可粘贴本应用 /app/shootdesk 入口（会自动去掉该后缀）。不要带其他路径、查询参数或 # 片段；系统会追加预约路径。留空只是不显示“查看详情”跳转，不影响飞书内接单；详情仍需本系统登录。',[['workspace','打开当前系统入口，复制地址']]],
+ detailBaseUrl:['填写员工设备能访问并登录的 NAS 根地址，例如 https://nas.example.com。也可粘贴本应用 /app/lumotionflow 入口（会自动去掉该后缀）。不要带其他路径、查询参数或 # 片段；系统会追加预约路径。留空只是不显示“查看详情”跳转，不影响飞书内接单；详情仍需本系统登录。',[['workspace','打开当前系统入口，复制地址']]],
  monthlyBudget:['飞书管理后台 → 费用中心 → 权益数据 → API 调用次数，核对本企业当月总量和已用量，并给其他自建应用预留额度。这里是本系统保护值，不是官方余额。',[['admin','查看企业权益入口'],['quota','官方月额度说明']]],
  pollMinutes:['仅“个人任务”开启时使用；默认60分钟检查一次飞书待办完成状态，不是每分钟调用60次。修改或取消任务等业务同步按队列处理，不等待此检查间隔。',[['taskRead','任务状态读取文档']]],
  calendarId:['API 调试台 → 选择同一应用及 tenant_access_token → 搜索“查询主日历信息”，复制应用主日历返回的 calendar_id；需机器人能力及 calendar:calendar:read。也可查询已有日历列表，选本应用具有 writer/owner 权限的日历。只填 ID，不填网页链接；应用主日历不是员工个人主日历。',[['explorer','打开 API 调试台'],['calendarPrimary','获取应用主日历 ID'],['calendarList','查询已有日历']]],

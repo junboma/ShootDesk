@@ -25,7 +25,7 @@ import { createApiClient,createBackupDownload } from './api-client.js';
 import { dayIncomeSummary, incomeCalendarCounts, calendarCountLabel, revenuePeriodRange, revenuePeriodHTML, calendarMonthSummaryHTML, calendarStatusMatches, calendarStatusHTML, calendarTagsHTML, mobileCalendarHTML, mobileAgendaHTML, mobileWorkspaceHTML, mobileRevenueHTML } from './mobile.js';
 import { deliveryNames, deadlineFieldsHTML, readDeadlines, bookingDuration, reusableBooking, scheduleFocusHTML, bookingDetailHTML, paymentTotals } from './booking-view.js';
 import { incomeCalendarEntries, createDailyIncome, createOptions, dailyIncomeRowsHTML, paymentMethodName } from './daily-income.js';
-const BASE = '/app/shootdesk';
+const BASE = '/app/lumotionflow';
 installColorPresets();
 installControlPickers();
 const $ = selector => document.querySelector(selector);
@@ -158,7 +158,7 @@ function render() {
     primary.disabled = page === 'schedule' && (!canSchedule() || !photographers().some(p => p.active));
   } else if(page==='revenue'){primary.textContent='＋ 记打野收入';primary.onclick=()=>dailyIncome.edit();}else primary.hidden = true;
   $('#mobile-title').textContent = ({schedule:'档期',customers:'客户',media:'客片'})[page] || viewNames[page];
-  $('#mobile-subtitle').textContent = page === 'schedule' ? '摄影档期 · 工作室日程' : '摄影档期 · ' + roleLabel(state.user);
+  $('#mobile-subtitle').textContent = page === 'schedule' ? '拍摄档期 · 工作室日程' : '拍摄档期 · ' + roleLabel(state.user);
   $('#mobile-avatar').textContent = state.user.name.slice(0, 1);
   $('#mobile-back').hidden = ['schedule', 'customers', 'media', 'workspace'].includes(page);
   $('#mobile-create').hidden = staff || createOptions(page,{financial:canSchedule(),canBook:photographers().some(p=>p.active),primary:!primary.hidden&&!primary.disabled}).length===0;

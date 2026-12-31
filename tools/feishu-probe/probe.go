@@ -18,7 +18,7 @@ import (
 	larkim "github.com/larksuite/oapi-sdk-go/v3/service/im/v1"
 )
 
-// This tool deliberately has no dependency on ShootDesk's store or business
+// This tool deliberately has no dependency on Lumotion Flow's store or business
 // handlers. A successful probe is not an account binding or a booking action.
 type probe struct {
 	mu                           sync.Mutex
@@ -45,10 +45,10 @@ func (p *probe) card(done bool) map[string]any {
 	} else {
 		elements = append(elements, map[string]any{"tag": "action", "actions": []any{map[string]any{
 			"tag": "button", "type": "primary", "text": map[string]any{"tag": "plain_text", "content": "验证测试连接"},
-			"value": map[string]any{"shootdesk_probe": p.nonce},
+			"value": map[string]any{"lumotionflow_probe": p.nonce},
 		}}})
 	}
-	return map[string]any{"config": map[string]any{"wide_screen_mode": true}, "header": map[string]any{"template": "blue", "title": map[string]any{"tag": "plain_text", "content": "ShootDesk · M0 接入测试"}}, "elements": elements}
+	return map[string]any{"config": map[string]any{"wide_screen_mode": true}, "header": map[string]any{"template": "blue", "title": map[string]any{"tag": "plain_text", "content": "Lumotion Flow · M0 接入测试"}}, "elements": elements}
 }
 
 func (p *probe) dispatcher() *dispatcher.EventDispatcher {
@@ -92,7 +92,7 @@ func (p *probe) handle(_ context.Context, e *callback.CardActionTriggerEvent) (*
 	if tenant := e.Event.Operator.TenantKey; tenant != nil && *tenant != p.tenant {
 		return deny("操作人企业不匹配（F08）：请使用配置企业中的测试账号")
 	}
-	nonce, ok := e.Event.Action.Value["shootdesk_probe"].(string)
+	nonce, ok := e.Event.Action.Value["lumotionflow_probe"].(string)
 	if !ok || nonce != p.nonce {
 		return deny("测试卡片已失效（F09）：请点击最近一次测试发送的卡片，勿点击旧消息")
 	}

@@ -11,7 +11,7 @@ const booking=(id,owner,total,cost)=>({id,kind:'shoot',title:id,category:'人像
 function reset(){revision=1;stateReads=0;revenueReads=0;writes=[];daily=[{id:'dp',date:'2026-12-15',ownerId:'p',location:'海边',amountCents:5000,wechatCents:3000,alipayCents:2000,updatedAt:'v1',events:[{id:'entry',action:'entry',wechatCents:1000,alipayCents:0},{id:'total',action:'total',wechatCents:3000,alipayCents:2000}]},{id:'zero',date:'2026-12-16',ownerId:'p',location:'归零地点',amountCents:0,wechatCents:0,alipayCents:0,updatedAt:'v1',events:[]},{id:'dq',date:'2026-12-15',ownerId:'q',location:'其他人员地点',amountCents:2000,wechatCents:0,alipayCents:2000,updatedAt:'v1',events:[]}];}
 const state=()=>({revision,user:user(),members:[{id:'p',name:'测试人员',role,workRoles:user().workRoles,active:true,availability},{id:'q',name:'其他摄影师',role:'photographer',workRoles:['photographer'],active:true,availability}],bookings:[booking('本人拍摄','p',10000,1000),booking('他人拍摄','q',20000,2000)],payments:[{id:'early',bookingId:'本人拍摄',photographerId:'p',date:'2025-12-31',type:'receipt',amountCents:4000,method:'wechat'},{id:'current',bookingId:'本人拍摄',photographerId:'p',date:'2026-12-15',type:'receipt',amountCents:3000,method:'alipay'},{id:'future',bookingId:'本人拍摄',photographerId:'p',date:'2027-01-01',type:'refund',amountCents:1000,method:'wechat'},{id:'other',bookingId:'他人拍摄',photographerId:'q',date:'2026-12-15',type:'receipt',amountCents:5000,method:'wechat'}],dailyIncome:daily,customers:[],packages:[],media:[],shares:[],contracts:[],contractTemplates:[],contractExports:[],staffWorkflows:[],features:{deadlineReminders:true},settings:{availability},feishuApp:{configured:false}});
 const server=http.createServer((req,res)=>{
- const route=new URL(req.url,'http://localhost').pathname.replace('/app/shootdesk','');
+ const route=new URL(req.url,'http://localhost').pathname.replace('/app/lumotionflow','');
  if(route.startsWith('/api/')){
   res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
   if(route==='/api/daily-income'&&req.method==='POST'){
@@ -30,12 +30,12 @@ const server=http.createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true}),errors=[],results=[];
-const output=process.env.SHOOTDESK_QA_OUTPUT||path.join(os.tmpdir(),'shootdesk-ledger-scopes-075');fs.mkdirSync(output,{recursive:true});
+const output=process.env.LUMOTIONFLOW_QA_OUTPUT||path.join(os.tmpdir(),'lumotionflow-ledger-scopes-075');fs.mkdirSync(output,{recursive:true});
 try{
  for(const currentRole of ['admin','photographer'])for(const width of [320,390,768,1280]){
   role=currentRole;reset();const page=await browser.newPage({viewport:{width,height:950}});page.on('pageerror',error=>errors.push(error.message));
   const nav=view=>page.locator(`.sidebar [data-nav="${view}"]`).evaluate(button=>button.click());
-  await page.goto(`http://127.0.0.1:${server.address().port}/app/shootdesk/`);await page.locator('#profile .avatar').waitFor({state:'attached'});
+  await page.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await page.locator('#profile .avatar').waitFor({state:'attached'});
   await nav('workspace');
   for(const target of ['schedule','customers','media','dailyIncome'])assert.equal(await page.locator(`.workbench [data-nav="${target}"]`).count(),0);
   for(const target of ['schedule','customers','media'])assert.equal(await page.locator(`#mobile-nav [data-nav="${target}"]`).count(),1);
@@ -63,7 +63,7 @@ try{
   if(width===390)await page.screenshot({path:path.join(output,`${role}-390.png`)});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${role}/${width}: overflow`);results.push({role,width,scopeSwitchLocal:true,yearToMonth:true,zeroHistory:true});await page.close();
  }
- role='assistant';reset();const crew=await browser.newPage();crew.on('pageerror',error=>errors.push(error.message));await crew.goto(`http://127.0.0.1:${server.address().port}/app/shootdesk/`);await crew.locator('#profile .avatar').waitFor({state:'attached'});await crew.locator('.sidebar [data-nav=workspace]').evaluate(button=>button.click());assert.equal(await crew.locator('.workbench [data-nav=revenue],.workbench [data-nav=packages]').count(),0);assert.equal(await crew.locator('.ledger-scope').count(),0);await crew.close();
+ role='assistant';reset();const crew=await browser.newPage();crew.on('pageerror',error=>errors.push(error.message));await crew.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await crew.locator('#profile .avatar').waitFor({state:'attached'});await crew.locator('.sidebar [data-nav=workspace]').evaluate(button=>button.click());assert.equal(await crew.locator('.workbench [data-nav=revenue],.workbench [data-nav=packages]').count(),0);assert.equal(await crew.locator('.ledger-scope').count(),0);await crew.close();
  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({results,crew:true,errors},null,2));
  console.log(`PASS ${results.length} role/width scope cases plus crew permissions; workspace, local scope, shared dates, year/month and income correction. ${output}`);
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

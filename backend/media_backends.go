@@ -87,9 +87,9 @@ func (e mediaEncoder) decoding(stream mediaStream) ([]string, string) {
 }
 
 func selectMediaEncoder(ctx context.Context, ffmpeg string) mediaEncoder {
-	choice := strings.ToLower(os.Getenv("SHOOTDESK_MEDIA_ENCODER"))
+	choice := strings.ToLower(os.Getenv("LUMOTIONFLOW_MEDIA_ENCODER"))
 	cpu := mediaEncoder{name: "libx264"}
-	if os.Getenv("SHOOTDESK_MEDIA_GPU") == "off" || choice == "cpu" || choice == "libx264" {
+	if os.Getenv("LUMOTIONFLOW_MEDIA_GPU") == "off" || choice == "cpu" || choice == "libx264" {
 		return cpu
 	}
 	device := mediaVAAPIDevice()
@@ -155,7 +155,7 @@ func inspectMediaStream(ctx context.Context, ffmpeg, input string) mediaStream {
 	if strings.HasSuffix(strings.ToLower(ffmpeg), ".exe") {
 		name += ".exe"
 	}
-	probe := os.Getenv("SHOOTDESK_FFPROBE")
+	probe := os.Getenv("LUMOTIONFLOW_FFPROBE")
 	if probe == "" {
 		probe = filepath.Join(filepath.Dir(ffmpeg), name)
 		if _, err := os.Stat(probe); err != nil {

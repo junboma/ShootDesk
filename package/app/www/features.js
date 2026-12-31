@@ -57,7 +57,7 @@ async function cropCustomerAvatar(source) {
 }
 export function createFeatures(ctx) {
   const { getState, api, openEditor, field, input, select, textarea, esc, toast, reload, manager, admin } = ctx;
-  const $ = s => document.querySelector(s), base = '/app/shootdesk';
+  const $ = s => document.querySelector(s), base = '/app/lumotionflow';
   const money = cents => (cents / 100).toFixed(2);
   const imageURL = (c, ref) => `${base}/api/customer-images/${c.id}/${ref.id}`;
   const coverURL = p => `${base}/api/package-images/${p.id}`;
@@ -354,7 +354,7 @@ export function createFeatures(ctx) {
           return createImageBitmap(await response.blob());
         } });
         const filename = p.name.replace(/[\\/:*?"<>|\x00-\x1f]/g, '').slice(0, 70) || '拍摄套餐';
-        pages.forEach((blob, i) => urls.push({ url: URL.createObjectURL(blob), filename: `摄影档期-${filename}${pages.length > 1 ? '-' + (i + 1) : ''}.png` }));
+        pages.forEach((blob, i) => urls.push({ url: URL.createObjectURL(blob), filename: `拍摄档期-${filename}${pages.length > 1 ? '-' + (i + 1) : ''}.png` }));
       }
     } catch (error) { urls.forEach(u => URL.revokeObjectURL(u.url)); throw error; }
     openEditor('套餐图片已生成', `<p>每个套餐独立排版，长说明自动续页。点击保存 PNG，或在手机上长按图片保存。共 ${urls.length} 张。</p>${urls.map(u => `<a class="button primary" href="${u.url}" download="${u.filename}">↓ 保存 ${esc(u.filename)}</a><img class="export-preview" src="${u.url}" alt="套餐报价长图">`).join('')}`, null, '', true);

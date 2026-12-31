@@ -18,7 +18,7 @@ func (a *App) staffClaimInvite(st *State, tx *sql.Tx, cfg feishuAppConfig, rev, 
 	}
 	_, err = tx.Exec("UPDATE app_staff_invites SET open_id=?,status='requested' WHERE id=?", open, id)
 	must(err)
-	card := staffCard("绑定申请已收到", "请等待管理员核对飞书身份后批准。无需登录摄影档期；批准前不会向此身份提供任何个人档期。")
+	card := staffCard("绑定申请已收到", "请等待管理员核对飞书身份后批准。无需登录拍摄档期；批准前不会向此身份提供任何个人档期。")
 	_, err = tx.Exec("INSERT OR IGNORE INTO app_staff_jobs(id,logical_key,member_id,generation,app_revision,body,updated_at) VALUES(?,?,?,?,?,?,?)", randomID(16), "invite:"+event, "guest:"+open, tenant, rev, jsonText(card), time.Now().Unix())
 	must(err)
 	return true

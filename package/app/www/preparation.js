@@ -3,7 +3,7 @@ export const commonChecklist = ['确认集合地点与时间', '检查相机、�
 export function detailInfoHTML(label,text,esc){
  return `<details class="detail-info"><summary aria-label="${esc(label)}说明" title="${esc(label)}说明"><span aria-hidden="true">i</span></summary><div class="detail-info-content" role="note">${esc(text)}</div></details>`;
 }
-const imageURL = (id, ref) => `/app/shootdesk/api/booking-images/${encodeURIComponent(id)}/${encodeURIComponent(ref.id)}`;
+const imageURL = (id, ref) => `/app/lumotionflow/api/booking-images/${encodeURIComponent(id)}/${encodeURIComponent(ref.id)}`;
 
 export function parseChecklist(text, previous = []) {
   const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);

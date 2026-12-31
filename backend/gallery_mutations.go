@@ -110,7 +110,7 @@ func (a *App) galleryWrite(st *State, u User, b M) {
 	var e error
 	switch s(b, "action") {
 	case "mkdir":
-		staged := filepath.Join(folderRel, ".shootdesk-"+randomID(16))
+		staged := filepath.Join(folderRel, ".lumotionflow-"+randomID(16))
 		if e = handle.Mkdir(staged, 0750); e != nil {
 			fail(409, "新建文件夹失败，名称可能已存在或应用无写权限")
 		}
@@ -140,7 +140,7 @@ func (a *App) galleryWrite(st *State, u User, b M) {
 		if typ == "" || http.DetectContentType(head) != typ {
 			fail(400, "仅支持内容与扩展名相符的 JPG、PNG、WebP、GIF 图片")
 		}
-		staged := filepath.Join(folderRel, ".shootdesk-"+randomID(16))
+		staged := filepath.Join(folderRel, ".lumotionflow-"+randomID(16))
 		f, e := handle.OpenFile(staged, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0640)
 		if e != nil {
 			fail(409, "上传失败，文件已存在或应用无写权限")
@@ -190,7 +190,7 @@ func (a *App) galleryWrite(st *State, u User, b M) {
 				e = handle.Remove(target)
 			} else {
 				verifySource()
-				e = a.galleryMove(handle, base, target, filepath.Join(folderRel, ".shootdesk-"+randomID(16)), "delete")
+				e = a.galleryMove(handle, base, target, filepath.Join(folderRel, ".lumotionflow-"+randomID(16)), "delete")
 			}
 			if e != nil {
 				fail(409, "删除失败；文件夹必须为空，且应用需要删除权限")

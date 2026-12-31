@@ -82,9 +82,9 @@ func TestFeishuExpiredCardBecomesNewMessageWithFreshDeliveryIdentity(t *testing.
 
 func TestFeishuDetailAddressAcceptsApplicationEntryWithoutDuplicatePrefix(t *testing.T) {
 	f := staffFixture(t)
-	f.status(f.req("admin", "settings", "PATCH", M{"feishuAppConfig": M{"detailBaseUrl": "https://nas.example.com/app/shootdesk/"}}, nil), 200)
+	f.status(f.req("admin", "settings", "PATCH", M{"feishuAppConfig": M{"detailBaseUrl": "https://nas.example.com/app/lumotionflow/"}}, nil), 200)
 	eq(t, readFeishuAppConfig(f.store.db).DetailBaseURL, "https://nas.example.com")
-	for _, value := range []string{"https://nas.example.com/other", "https://nas.example.com/?session=private", "https://nas.example.com/#booking=b", "https://nas.example.com#/app/shootdesk"} {
+	for _, value := range []string{"https://nas.example.com/other", "https://nas.example.com/?session=private", "https://nas.example.com/#booking=b", "https://nas.example.com#/app/lumotionflow"} {
 		f.status(f.req("admin", "settings", "PATCH", M{"feishuAppConfig": M{"detailBaseUrl": value}}, nil), 400)
 		eq(t, readFeishuAppConfig(f.store.db).DetailBaseURL, "https://nas.example.com")
 	}

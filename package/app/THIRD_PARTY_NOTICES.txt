@@ -1,4 +1,4 @@
-ShootDesk Go + SQLite — third-party notices
+Lumotion Flow Go + SQLite — third-party notices
 
 Versions are pinned in backend/go.mod and backend/go.sum.
 

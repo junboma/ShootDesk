@@ -396,7 +396,7 @@ func (a *App) staffErrorReply(rev, tenant, open, eventID, message string) {
 	if bound == 0 {
 		// Only verified incoming single-chat users receive this non-sensitive
 		// guidance. No person/booking lookup is exposed to unbound identities.
-		card := staffCard("尚未完成绑定", "无需系统账号：请联系管理员在“人员绑定与邀请”生成专属邀请，按邀请消息在当前机器人单聊发送，等待管理员核准。\n已有系统账号：也可登录摄影档期，在账号菜单 → 工作人员协作中心生成本人绑定码，再发送“绑定 空格 绑定码”。\n邀请与绑定码十分钟有效，请勿转发。")
+		card := staffCard("尚未完成绑定", "无需系统账号：请联系管理员在“人员绑定与邀请”生成专属邀请，按邀请消息在当前机器人单聊发送，等待管理员核准。\n已有系统账号：也可登录拍摄档期，在账号菜单 → 工作人员协作中心生成本人绑定码，再发送“绑定 空格 绑定码”。\n邀请与绑定码十分钟有效，请勿转发。")
 		_, e = tx.Exec("INSERT OR IGNORE INTO app_staff_jobs(id,logical_key,member_id,generation,app_revision,body,updated_at) VALUES(?,?,?,?,?,?,?)", randomID(16), "guest:"+rev+":"+eventID, "guest:"+open, tenant, rev, jsonText(card), time.Now().Unix())
 		must(e)
 	} else {

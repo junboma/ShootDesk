@@ -9,7 +9,7 @@ const availability={mode:'weekly',weekly:Object.fromEntries([0,1,2,3,4,5,6].map(
 let identity='a',rules=[],requests=[],statusRequests=0;
 const snapshot=who=>({revision:who==='a'?1:2,user:{memberId:who,name:who==='a'?'旧账号私密姓名':'新账号姓名',role:'admin',workRoles:['photographer']},members:[{id:who,name:who==='a'?'旧账号私密姓名':'新账号姓名',role:'admin',workRoles:['photographer'],active:true,availability}],bookings:[{id:`booking-${who}`,kind:'shoot',title:who==='a'?'旧账号私密预约':'新账号预约',photographerId:who,start:day+'T15:00',end:day+'T16:00',editable:true,status:'confirmed',assistantIds:[],pricing:{mode:'custom',totalCents:10000}}],customers:[],payments:[],dailyIncome:[{id:'income-'+who,date:day,ownerId:who,location:'',amountCents:100,wechatCents:100,alipayCents:0,updatedAt:'v1',events:[{action:'total',wechatCents:100,alipayCents:0}]}],packages:[],media:[],shares:[],contracts:[],contractTemplates:[],contractExports:[],staffWorkflows:[],features:{deadlineReminders:true},settings:{availability},feishuApp:{configured:false}});
 const server=http.createServer((req,res)=>{
- const route=new URL(req.url,'http://localhost').pathname.replace('/app/shootdesk','');
+ const route=new URL(req.url,'http://localhost').pathname.replace('/app/lumotionflow','');
  if(route.startsWith('/api/')){
   res.setHeader('Content-Type','application/json');
   res.setHeader('Cache-Control','no-store');
@@ -36,7 +36,7 @@ const browser=await chromium.launch({headless:true}),results=[],errors=[];
 // instead of delaying this regression for real wall-clock polling periods.
 const controlledTimers=async page=>page.addInitScript(()=>{const original=window.setInterval;window.__qaIntervals=[];window.setInterval=(callback,delay,...args)=>{if(delay===30000){window.__qaIntervals.push(()=>callback(...args));return -window.__qaIntervals.length;}return original(callback,delay,...args);};});
 const poll=page=>page.evaluate(()=>{for(const run of window.__qaIntervals)void run();});
-const output=process.env.SHOOTDESK_QA_OUTPUT||path.join(os.tmpdir(),'shootdesk-session-072');fs.mkdirSync(output,{recursive:true});
+const output=process.env.LUMOTIONFLOW_QA_OUTPUT||path.join(os.tmpdir(),'lumotionflow-session-072');fs.mkdirSync(output,{recursive:true});
 const arm=(route,who,status)=>{
  let ready;const pending=new Promise(resolve=>ready=resolve),rule={id:`held-${rules.length}`,route,who,status,used:false,ready,pending};rules.push(rule);return rule;
 };
@@ -48,7 +48,7 @@ try{
  for(const route of ['/api/state','/api/revenue'])for(const status of [200,401,500])for(const mode of ['logout','switch']){
   identity='a';rules=[];requests=[];statusRequests=0;
   const page=await browser.newPage({viewport:{width:1280,height:950}});page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/app/shootdesk/`);await page.locator('#account-name').filter({hasText:'旧账号私密姓名'}).waitFor({state:'attached'});
+  await page.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await page.locator('#account-name').filter({hasText:'旧账号私密姓名'}).waitFor({state:'attached'});
   const old=arm(route,'a',status);
   if(route==='/api/state')await page.locator('#refresh').click();else await page.locator('.sidebar [data-nav=revenue]').click();
   await old.pending;await logout(page);assert.equal(await page.locator('#content').innerHTML(),'');
@@ -74,7 +74,7 @@ try{
  // A superseded finally must not detach a new session's pending refresh.
  identity='a';rules=[];requests=[];statusRequests=0;
  const page=await browser.newPage();page.on('pageerror',e=>errors.push(e.message));
- await page.goto(`http://127.0.0.1:${server.address().port}/app/shootdesk/`);await page.locator('#account-name').filter({hasText:'旧账号私密姓名'}).waitFor({state:'attached'});
+ await page.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await page.locator('#account-name').filter({hasText:'旧账号私密姓名'}).waitFor({state:'attached'});
  const old=arm('/api/state','a',200);await page.locator('#refresh').click();await old.pending;await logout(page);
  const current=arm('/api/state','b',200);await login(page);
  await Promise.race([current.pending,new Promise((_,reject)=>setTimeout(()=>reject(Error('new login reused old syncPromise')),2500))]);
@@ -85,7 +85,7 @@ try{
  // A pending old revision check cannot block or clear the new session's poll.
  identity='a';rules=[];requests=[];statusRequests=0;
  const pollingPage=await browser.newPage();await controlledTimers(pollingPage);pollingPage.on('pageerror',e=>errors.push(e.message));
- await pollingPage.goto(`http://127.0.0.1:${server.address().port}/app/shootdesk/`);await pollingPage.locator('#account-name').filter({hasText:'旧账号私密姓名'}).waitFor({state:'attached'});
+ await pollingPage.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await pollingPage.locator('#account-name').filter({hasText:'旧账号私密姓名'}).waitFor({state:'attached'});
  const oldPoll=arm('/api/revision','a',200);await poll(pollingPage);await oldPoll.pending;await logout(pollingPage);await login(pollingPage);await pollingPage.locator('#account-name').filter({hasText:'新账号姓名'}).waitFor({state:'attached'});
  const currentPoll=arm('/api/revision','b',200);await poll(pollingPage);
  await Promise.race([currentPoll.pending,new Promise((_,reject)=>setTimeout(()=>reject(Error('new session poll blocked by old request')),2500))]);
@@ -98,7 +98,7 @@ try{
  async function fresh(){
   identity='a';rules=[];requests=[];statusRequests=0;
   const page=await browser.newPage({viewport:{width:1280,height:950}});page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/app/shootdesk/`);await page.locator('#profile .avatar').waitFor();return page;
+  await page.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await page.locator('#profile .avatar').waitFor();return page;
  }
  for(const kind of ['income-place','contract-template','contract-field','contract-preview','picker','discard']){
   const page=await fresh();
@@ -179,9 +179,9 @@ try{
   const backup=arm('/api/backup','a',mode==='error'?413:200);backup.html=mode==='html';await page.locator('[data-backup-download]').click();await backup.pending;
   if(mode==='switch'){await logout(page);await login(page);await page.locator('#account-name').filter({hasText:'新账号姓名'}).waitFor({state:'attached'});}
   const downloading=mode==='success'?page.waitForEvent('download'):null;await release(page,backup);
-  if(mode==='success')assert.equal((await downloading).suggestedFilename(),'shootdesk-backup.json');
+  if(mode==='success')assert.equal((await downloading).suggestedFilename(),'lumotionflow-backup.json');
   else {assert.equal(downloads,0);if(mode==='error'||mode==='html'){assert.match(await page.locator('#error').innerText(),mode==='html'?/响应格式异常/:/413/);assert.equal(await page.locator('[data-backup-download]').isEnabled(),true);}}
-  assert.ok(page.url().endsWith('/app/shootdesk/'));await page.close();results.push({backupDownload:mode});
+  assert.ok(page.url().endsWith('/app/lumotionflow/'));await page.close();results.push({backupDownload:mode});
  }
 
  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({results,errors},null,2));

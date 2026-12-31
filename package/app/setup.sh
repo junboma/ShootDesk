@@ -1,7 +1,7 @@
 #!/bin/bash
 # Shared by lifecycle validation and the service launcher. Never evaluate wizard input.
 prepare_runtime_permissions() {
-  local program="${TRIM_APPDEST:?Missing TRIM_APPDEST}/bin/shootdesk"
+  local program="${TRIM_APPDEST:?Missing TRIM_APPDEST}/bin/lumotionflow"
   if [ ! -f "$program" ] || [ -L "$program" ]; then
     setup_error "服务程序缺失或为符号链接，请重新安装。"
     return 1

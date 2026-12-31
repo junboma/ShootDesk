@@ -8,7 +8,7 @@ export const renderCases=[
 ];
 
 export function galleryRenderFixture({manager=false,view='albums',size=0,track=false}={}){
- const events={},calls=[],storage=new Map([['shootdesk-gallery-view',view]]);
+ const events={},calls=[],storage=new Map([['lumotionflow-gallery-view',view]]);
  globalThis.document={querySelector:()=>null,querySelectorAll:()=>[],addEventListener:(name,fn)=>events[name]=fn};
  globalThis.window={addEventListener(){}};
  globalThis.localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)};

@@ -37,7 +37,7 @@ func (f *accountFixture) withClient(client *http.Client, method, route string, b
 		f.f.t.Fatal(e)
 	}
 	r.Header.Set("Content-Type", "application/json")
-	r.Header.Set("X-ShootDesk-Request", "1")
+	r.Header.Set("X-LumotionFlow-Request", "1")
 	r.Header.Set("If-Match", jsonText(f.f.snapshot().Revision))
 	res, e := client.Do(r)
 	if e != nil {
@@ -120,7 +120,7 @@ func TestAccountCookieProtectionAndLastAdmin(t *testing.T) {
 	f.f.status(f.request("POST", "accounts/"+f.f.ids["bob"], M{"username": "bob-account", "password": "Seven7!"}), 400)
 	f.f.status(f.request("POST", "accounts/"+f.f.ids["bob"], M{"username": "bob-account", "password": "Eight88!"}), 200)
 	req, _ := http.NewRequest("POST", f.f.server.URL+prefix+"/api/auth/login", strings.NewReader(`{"username":"owner","password":"Test-admin-2026!"}`))
-	req.Header.Set("X-ShootDesk-Request", "1")
+	req.Header.Set("X-LumotionFlow-Request", "1")
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Sec-Fetch-Site", "cross-site")
 	res, e := http.DefaultClient.Do(req)
@@ -130,7 +130,7 @@ func TestAccountCookieProtectionAndLastAdmin(t *testing.T) {
 	res.Body.Close()
 	eq(t, res.StatusCode, 403)
 	req, _ = http.NewRequest("POST", f.f.server.URL+prefix+"/api/auth/login", strings.NewReader(`{"username":"owner","password":"Test-admin-2026!"}`))
-	req.Header.Set("X-ShootDesk-Request", "1")
+	req.Header.Set("X-LumotionFlow-Request", "1")
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Forwarded-Proto", "https")
 	res, e = http.DefaultClient.Do(req)

@@ -558,5 +558,6 @@ func selectedGalleryPath(files []any, relative string, directory bool) bool {
 
 // Internal staging and trash entries are never public.
 func isGalleryInternal(name string) bool {
-	return strings.HasPrefix(name, ".shootdesk-")
+	// Imported folders may contain recovery entries left by the prior app.
+	return strings.HasPrefix(name, ".lumotionflow-") || strings.HasPrefix(name, ".shootdesk-")
 }

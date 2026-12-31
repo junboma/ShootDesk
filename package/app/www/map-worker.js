@@ -1,6 +1,6 @@
 // Scope is limited to the map picker. Rewrite the SDK's required root path
 // into the authenticated application gateway without exposing a public proxy.
-const APP='/app/shootdesk';
+const APP='/app/lumotionflow';
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',event=>{

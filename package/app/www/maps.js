@@ -1,6 +1,6 @@
 import {createAuthorizationState} from './fnos-authorization.js';
 export function createMaps({getState,api,openEditor,field,input,esc,admin,toast,editor}) {
- const BASE='/app/shootdesk';
+ const BASE='/app/lumotionflow';
  let picker=null;
  const pointFrom=value=>{try{return value?JSON.parse(value):null;}catch{return null;}};
  const navigation=p=>`https://uri.amap.com/marker?position=${p.lng},${p.lat}&name=${encodeURIComponent(p.name || p.address || '拍摄地点')}&coordinate=gaode&callnative=0`;
@@ -27,8 +27,8 @@ export function createMaps({getState,api,openEditor,field,input,esc,admin,toast,
    const receive=event=>{
     if(!active())return;
     if(event.origin!==location.origin || event.source!==frame.contentWindow)return;
-    if(event.data?.type==='shootdesk-map-ready'){frame.contentWindow.postMessage({type:'shootdesk-map-init',token,point:pointFrom(hidden.value),query:address.value},location.origin);return;}
-    if(event.data?.type!=='shootdesk-map-selected' || event.data.token!==token)return;
+    if(event.data?.type==='lumotionflow-map-ready'){frame.contentWindow.postMessage({type:'lumotionflow-map-init',token,point:pointFrom(hidden.value),query:address.value},location.origin);return;}
+    if(event.data?.type!=='lumotionflow-map-selected' || event.data.token!==token)return;
     const p=event.data.point;
     if(!p || !Number.isFinite(p.lng) || !Number.isFinite(p.lat) || Math.abs(p.lng)>180 || Math.abs(p.lat)>90 || typeof p.address!=='string' || typeof p.name!=='string')return;
     const value={lng:p.lng,lat:p.lat,name:(p.name.trim()==='地图选点'?'':p.name.trim()).slice(0,100),address:p.address.trim().slice(0,200),coordinateSystem:'GCJ-02'};

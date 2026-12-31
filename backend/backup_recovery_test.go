@@ -183,7 +183,7 @@ func TestRestorePreservesOversizedCurrentSnapshotAsDiagnostic(t *testing.T) {
 	eq(t, len(paths), 1)
 	raw, err := os.ReadFile(paths[0])
 	must(err)
-	if !json.Valid(raw) || !bytes.Contains(raw, []byte(`"application":"shootdesk-oversized-recovery-diagnostic"`)) || !bytes.Contains(raw, []byte(`"largeBackupRegression":`)) {
+	if !json.Valid(raw) || !bytes.Contains(raw, []byte(`"application":"lumotionflow-oversized-recovery-diagnostic"`)) || !bytes.Contains(raw, []byte(`"largeBackupRegression":`)) {
 		t.Fatal("oversized snapshot lost its diagnostic marker or prior state")
 	}
 	if f.snapshot().Settings["largeBackupRegression"] != nil {
@@ -191,5 +191,5 @@ func TestRestorePreservesOversizedCurrentSnapshotAsDiagnostic(t *testing.T) {
 	}
 	// The application's explicit marker must fail normal import before its
 	// large content could be confused with a complete, importable backup.
-	expectError(t, 400, func() { validateBackup(M{"application": "shootdesk-oversized-recovery-diagnostic"}) })
+	expectError(t, 400, func() { validateBackup(M{"application": "lumotionflow-oversized-recovery-diagnostic"}) })
 }

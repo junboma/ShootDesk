@@ -371,8 +371,8 @@ func (a *App) staffExternalStep(ctx context.Context) {
 	a.staffExternalFinish(j, remote, attendee, done, e)
 }
 
-const staffTaskStart = "【摄影档期系统信息开始】"
-const staffTaskEnd = "【摄影档期系统信息结束】"
+const staffTaskStart = "【拍摄档期系统信息开始】"
+const staffTaskEnd = "【拍摄档期系统信息结束】"
 
 func staffTaskDescription(system string) string {
 	return staffTaskStart + "\n" + system + "\n" + staffTaskEnd + "\n\n个人备注（可在飞书填写）：\n"

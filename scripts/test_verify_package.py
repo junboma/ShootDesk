@@ -42,19 +42,19 @@ def fixture(outer_changes=None, inner_changes=None):
     elf[18:20] = (62).to_bytes(2, 'little')
     inner = {
         'bin': entry(mode=0o755, kind=tarfile.DIRTYPE),
-        'bin/shootdesk': entry(bytes(elf), 0o755),
+        'bin/lumotionflow': entry(bytes(elf), 0o755),
         'www': entry(mode=0o755, kind=tarfile.DIRTYPE),
         'www/index.html': entry(b'<html>fixture</html>'),
         'setup.sh': entry(b'prepare_runtime_permissions() { chmod 0755 -- "$program"; }\n'),
         'ui': entry(mode=0o755, kind=tarfile.DIRTYPE),
-        'ui/config': entry(json.dumps({'.url': {'shootdesk.main': {
-            'gatewayPrefix': '/app/shootdesk', 'title': '摄影档期'}}}).encode()),
+        'ui/config': entry(json.dumps({'.url': {'lumotionflow.main': {
+            'gatewayPrefix': '/app/lumotionflow', 'title': '拍摄档期'}}}).encode()),
     }
     inner.update(inner_changes or {})
     app = archive(inner)
     manifest = '\n'.join((
-        'appname=shootdesk', 'display_name=摄影档期', 'version=0.0.0',
-        'desktop_applaunchname=shootdesk.main', 'disable_authorization_path=false',
+        'appname=lumotionflow', 'display_name=拍摄档期', 'version=0.0.0',
+        'desktop_applaunchname=lumotionflow.main', 'disable_authorization_path=false',
         'platform=x86', 'micro_app=true', 'ctl_stop=true',
         'checksum=' + hashlib.md5(app, usedforsecurity=False).hexdigest(),
     )).encode()
@@ -63,7 +63,7 @@ def fixture(outer_changes=None, inner_changes=None):
         'app.tgz': entry(app),
         'cmd': entry(mode=0o755, kind=tarfile.DIRTYPE),
         'config': entry(mode=0o755, kind=tarfile.DIRTYPE),
-        'config/resource': entry(json.dumps({'data-share': {'shares': [{'name': 'shootdesk/photos'}]},
+        'config/resource': entry(json.dumps({'data-share': {'shares': [{'name': 'lumotionflow/photos'}]},
             'api-scope': ['trim.file.sharedAccess', 'trim.file.userAcl', 'trim.file.path']}).encode()),
         'config/privilege': entry(b'{"defaults":{"run-as":"package"}}'),
         'wizard': entry(mode=0o755, kind=tarfile.DIRTYPE),
@@ -80,7 +80,7 @@ def fixture(outer_changes=None, inner_changes=None):
 
 class PackageVerificationTests(unittest.TestCase):
     def verify(self, outer=None, inner=None, strict=False):
-        with tempfile.TemporaryDirectory(prefix='shootdesk-package-test-') as folder:
+        with tempfile.TemporaryDirectory(prefix='lumotionflow-package-test-') as folder:
             file = Path(folder) / 'fixture.fpk'
             file.write_bytes(fixture(outer, inner))
             with warnings.catch_warnings(record=True) as notices:
@@ -104,7 +104,7 @@ class PackageVerificationTests(unittest.TestCase):
             ('outer', 'config', entry(mode=0o644, kind=tarfile.DIRTYPE), 'directory search bits missing'),
             ('inner', 'www', entry(mode=0o754, kind=tarfile.DIRTYPE), 'directory search bits missing'),
             ('outer', 'cmd/main', entry(b'#!/bin/bash\nprepare_runtime_permissions || exit 1\n'), 'execute bits missing'),
-            ('inner', 'bin/shootdesk', entry(b'\x7fELF\x02\x01' + bytes(12) + b'\x3e\x00'), 'execute bits missing'),
+            ('inner', 'bin/lumotionflow', entry(b'\x7fELF\x02\x01' + bytes(12) + b'\x3e\x00'), 'execute bits missing'),
         ):
             with self.subTest(layer=layer, name=name, mode=oct(item[1])):
                 changes = {layer: {name: item}}

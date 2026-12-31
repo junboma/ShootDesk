@@ -10,7 +10,7 @@ const user=()=>({memberId:'p',name:'测试摄影师',role,workRoles:['photograph
 const booking=(id,owner,date,total,cost)=>({id,kind:'shoot',title:id,category:'人像摄影',photographerId:owner,start:date+'T10:00',end:date+'T11:00',status:'confirmed',editable:true,pricing:{mode:'custom',totalCents:total},costs:[{category:'场地',amountCents:cost,status:'paid'}],assistantIds:[],location:'摄影棚'});
 const state=()=>({revision:1,user:user(),members:[{id:'p',name:'测试摄影师',role,workRoles:['photographer'],active:true,availability},{id:'q',name:'其他摄影师',role:'photographer',workRoles:['photographer'],active:true,availability}],bookings:[booking('本月拍摄','p','2026-12-15',10000,1000),booking('他人拍摄','q','2026-12-18',20000,2000)],payments:[{id:'early',bookingId:'本月拍摄',photographerId:'p',date:'2025-12-31',type:'receipt',amountCents:5000,method:'wechat'},{id:'current',bookingId:'本月拍摄',photographerId:'p',date:'2026-12-15',type:'receipt',amountCents:3000,method:'alipay'},{id:'refund',bookingId:'本月拍摄',photographerId:'p',date:'2026-12-16',type:'refund',amountCents:1000,method:'wechat'}],dailyIncome:[{id:'daily',date:'2026-12-15',ownerId:'p',amountCents:2000,wechatCents:2000,alipayCents:0}],customers:[],packages:[],media:[],shares:[],contracts:[],contractTemplates:[],contractExports:[],staffWorkflows:[],features:{deadlineReminders:true},settings:{availability},feishuApp:{configured:false}});
 const server=http.createServer((req,res)=>{
- const route=new URL(req.url,'http://localhost').pathname.replace('/app/shootdesk','');
+ const route=new URL(req.url,'http://localhost').pathname.replace('/app/lumotionflow','');
  if(route.startsWith('/api/')){
   res.setHeader('Content-Type','application/json');
   if(route==='/api/state')return res.end(JSON.stringify(state()));
@@ -27,12 +27,12 @@ const server=http.createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true}),errors=[],results=[];
-const output=process.env.SHOOTDESK_QA_OUTPUT||path.join(os.tmpdir(),'shootdesk-ledger-071');fs.mkdirSync(output,{recursive:true});
+const output=process.env.LUMOTIONFLOW_QA_OUTPUT||path.join(os.tmpdir(),'lumotionflow-ledger-071');fs.mkdirSync(output,{recursive:true});
 try{
  const page=await browser.newPage();page.on('pageerror',e=>errors.push(e.message));
  for(const currentRole of ['admin','photographer'])for(const width of [320,390,768,1280]){
   role=currentRole;await page.setViewportSize({width,height:950});
-  await page.goto(`http://127.0.0.1:${server.address().port}/app/shootdesk/`);await page.locator('#profile .avatar').waitFor({state:'attached'});
+  await page.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await page.locator('#profile .avatar').waitFor({state:'attached'});
   await page.locator('.sidebar [data-nav="revenue"]').evaluate(el=>el.click());
   await page.locator('[data-revenue-period="year"]').click();
   await page.locator('#revenue-year').fill('2026');await page.locator('#revenue-year').dispatchEvent('change');

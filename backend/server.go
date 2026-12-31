@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const prefix = "/app/shootdesk"
+const prefix = "/app/lumotionflow"
 const maxRestoreBytes int64 = 100 * 1024 * 1024
 
 type App struct {
@@ -157,7 +157,7 @@ func (a *App) private() http.Handler {
 			case "/api/backup":
 				requireAdmin(u)
 				data := recoverableBackupJSON(a.Images.backup(st))
-				w.Header().Set("Content-Disposition", `attachment; filename="shootdesk-backup.json"`)
+				w.Header().Set("Content-Disposition", `attachment; filename="lumotionflow-backup.json"`)
 				w.Header().Set("Content-Type", "application/json; charset=utf-8")
 				_, _ = w.Write(data)
 				return
@@ -202,7 +202,7 @@ func (a *App) private() http.Handler {
 		if r.Method != "POST" && r.Method != "PATCH" && r.Method != "DELETE" {
 			fail(405, "请求方法不支持")
 		}
-		if r.Header.Get("X-ShootDesk-Request") != "1" || r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+		if r.Header.Get("X-LumotionFlow-Request") != "1" || r.Header.Get("Sec-Fetch-Site") == "cross-site" {
 			fail(403, "请求来源不受信任")
 		}
 		mediaType, _, e := mime.ParseMediaType(r.Header.Get("Content-Type"))
@@ -265,7 +265,7 @@ func (a *App) private() http.Handler {
 				fail(400, "请先启用通知")
 			}
 			provider := s(st.Settings, "notificationProvider")
-			if err := a.sendNotification("【摄影档期】通知测试成功\n这是一条来自设置页的测试消息。", provider); err != nil {
+			if err := a.sendNotification("【拍摄档期】通知测试成功\n这是一条来自设置页的测试消息。", provider); err != nil {
 				if delay, ok := err.(notificationDeferred); ok {
 					w.Header().Set("Retry-After", fmt.Sprint(delay.seconds()))
 					fail(429, "机器人发送频率已达上限，请稍后重试")

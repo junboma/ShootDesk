@@ -66,6 +66,6 @@ func TestMediaGPUFiltersUseBoundedEvenNumbers(t *testing.T) {
 }
 
 func TestMediaGPUDisabledSkipsHardwareProbe(t *testing.T) {
-	t.Setenv("SHOOTDESK_MEDIA_GPU", "off")
+	t.Setenv("LUMOTIONFLOW_MEDIA_GPU", "off")
 	eq(t, selectMediaEncoder(context.Background(), "missing-ffmpeg").name, "libx264")
 }

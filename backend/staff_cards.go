@@ -193,7 +193,7 @@ func (a *App) staffSync(st *State, old State, tx *sql.Tx) {
 			if s(b, "cancellationReason") != "" {
 				content += "\n取消原因：" + s(b, "cancellationReason")
 			}
-			card := staffCard("摄影档期 · "+state, content)
+			card := staffCard("拍摄档期 · "+state, content)
 			signature := jsonText(M{"version": b["staffVersion"], "state": state, "content": content})
 			a.staffQueue(tx, cfg, rev, u, "booking:"+s(b, "id"), signature, card, func(builder staffCardBuilder, card M) {
 				if cfg.DetailBaseURL != "" {
@@ -296,7 +296,7 @@ func (a *App) staffRequestCard(st *State, tx *sql.Tx, cfg feishuAppConfig, rev s
 	})
 }
 func (a *App) staffMenu(tx *sql.Tx, cfg feishuAppConfig, rev string, u User, event string) {
-	a.staffQueue(tx, cfg, rev, u, "menu:"+event, event, staffCard("摄影档期 · 工作助手", "已绑定："+u.Name+"\n可直接发送：今日安排、我的任务、我的待确认、同步任务、查档期、新建预约、待审批。\n我的任务可分页查看近七天至未来三十天的安排并回填岗位完成。"), func(builder staffCardBuilder, card M) {
+	a.staffQueue(tx, cfg, rev, u, "menu:"+event, event, staffCard("拍摄档期 · 工作助手", "已绑定："+u.Name+"\n可直接发送：今日安排、我的任务、我的待确认、同步任务、查档期、新建预约、待审批。\n我的任务可分页查看近七天至未来三十天的安排并回填岗位完成。"), func(builder staffCardBuilder, card M) {
 		buttons := []any{}
 		for _, item := range [][2]string{{"今日安排", "today"}, {"我的任务", "work-page"}, {"我的待确认", "pending"}, {"同步任务", "sync-tasks"}, {"查档期", "query-form"}, {"新建预约", "create-form"}, {"待审批", "request-list"}, {"管理预约", "manage-list"}} {
 			buttons = append(buttons, builder.button(item[0], M{"action": item[1]}, false))

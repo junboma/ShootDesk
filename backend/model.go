@@ -970,7 +970,7 @@ func visibleState(st State, u User) M {
 	return M{"features": M{"deadlineReminders": true}, "dailyIncome": dailyIncome, "contracts": contracts, "contractTemplates": templates, "contractExports": exports, "revision": st.Revision, "user": u, "members": members, "customers": customers, "bookings": bookings, "media": media, "packages": packages, "shares": shares, "payments": payments, "settings": settings, "timezone": "Asia/Shanghai"}
 }
 func emptyState() State {
-	return State{Application: "shootdesk", DailyIncome: []M{}, Contracts: []M{}, ContractTemplates: []M{}, ContractExports: []M{}, Schema: 4, Members: []M{}, Customers: []M{}, Bookings: []M{}, Media: []M{}, Packages: []M{}, Shares: []M{}, Payments: []M{}, Settings: M{"notificationProvider": "feishu", "notificationEnabled": false}}
+	return State{Application: "lumotionflow", DailyIncome: []M{}, Contracts: []M{}, ContractTemplates: []M{}, ContractExports: []M{}, Schema: 4, Members: []M{}, Customers: []M{}, Bookings: []M{}, Media: []M{}, Packages: []M{}, Shares: []M{}, Payments: []M{}, Settings: M{"notificationProvider": "feishu", "notificationEnabled": false}}
 }
 func (st *State) collection(k string) *[]M {
 	switch k {
@@ -1006,8 +1006,10 @@ var collections = []string{"staffWorkflows", "dailyIncome", "members", "customer
 
 func validateBackup(v any) State {
 	b := obj(v)
-	if s(b, "application") != "shootdesk" {
-		fail(400, "仅支持 摄影档期 当前格式备份")
+	// Only the previous product's schema-4 business exports are importable.
+	// validateBackup still validates every collection, reference and permission.
+	if s(b, "application") != "lumotionflow" && s(b, "application") != "shootdesk" {
+		fail(400, "仅支持 拍摄档期 当前格式备份")
 	}
 	integer(b["schema"], 4, 4, "备份版本")
 	if b["dailyIncome"] == nil {

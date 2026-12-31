@@ -6,7 +6,7 @@ function fixture(){
  const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
  const pending={state:'random-request',method:'pickSharedFile',expiresAt:Date.now()+600000};
  storage.setItem(authorizationKey(pending.state),JSON.stringify(pending));
- const result={state:pending.state,method:pending.method,appName:'shootdesk',status:'success',path:['/photos']};
+ const result={state:pending.state,method:pending.method,appName:'lumotionflow',status:'success',path:['/photos']};
  return {storage,pending,result};
 }
 
@@ -26,7 +26,7 @@ test('没有 opener 仍保存可恢复结果，正常窗口通知后关闭，无
  const options={storage,origin:'https://nas.test',close:()=>closed++};
  assert.equal(deliverAuthorizationResult(result,{...options,opener:null}),true);
  assert.deepEqual(JSON.parse(storage.getItem(authorizationKey(result.state,'result'))),result);assert.equal(closed,0);
- const opener={closed:false,postMessage:(message,origin)=>{messages++;assert.equal(origin,options.origin);assert.equal(message.type,'shootdesk-folder-auth');}};
+ const opener={closed:false,postMessage:(message,origin)=>{messages++;assert.equal(origin,options.origin);assert.equal(message.type,'lumotionflow-folder-auth');}};
  assert.equal(deliverAuthorizationResult({...result,state:'wrong'},{...options,opener}),false);assert.equal(messages,0);
  assert.equal(deliverAuthorizationResult(result,{...options,opener}),true);assert.equal(messages,1);assert.equal(closed,1);
 });
@@ -43,7 +43,7 @@ test('连接超时才启用恢复入口，系统路由固定在当前网关且�
  assert.ok(isHostConnectionTimeout({code:'ConnectionTimeout'}));assert.ok(isHostConnectionTimeout(Error('Connection timed out after 1500ms')));
  assert.equal(isHostConnectionTimeout(Error('Scope denied')),false);assert.equal(isHostConnectionTimeout({code:200004}),false);
  const root='/vol2/1000/婚礼 & #1';const link=new URL(sharedAuthorizationURL('authorizeSharedFile',{origin:'https://nas.test',state:'request-1',path:root}));
- assert.equal(link.origin,'https://nas.test');assert.equal(link.pathname,'/app-auth/authorize-shared-file');assert.equal(link.searchParams.get('path'),root);assert.equal(link.searchParams.get('state'),'request-1');assert.equal(link.searchParams.get('redirectUri'),'/app/shootdesk/gallery-callback.html');assert.equal(link.searchParams.get('appName'),'shootdesk');
+ assert.equal(link.origin,'https://nas.test');assert.equal(link.pathname,'/app-auth/authorize-shared-file');assert.equal(link.searchParams.get('path'),root);assert.equal(link.searchParams.get('state'),'request-1');assert.equal(link.searchParams.get('redirectUri'),'/app/lumotionflow/gallery-callback.html');assert.equal(link.searchParams.get('appName'),'lumotionflow');
  const choose=new URL(sharedAuthorizationURL('pickSharedFile',{origin:'https://nas.test',state:'request-2'}));assert.equal(choose.pathname,'/app-auth/pick-shared-file');assert.equal(choose.searchParams.has('path'),false);
  assert.throws(()=>sharedAuthorizationURL('other',{origin:'https://nas.test',state:'request-3'}));assert.throws(()=>sharedAuthorizationURL('pickSharedFile',{origin:'file:///test',state:'request-4'}));
 });

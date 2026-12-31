@@ -14,7 +14,7 @@ import (
 func preflightWrite(a *App, method, route, user string, body io.Reader, headers map[string]string) *httptest.ResponseRecorder {
 	r := httptest.NewRequest(method, prefix+"/api/"+route, body)
 	r.Header.Set("Content-Type", "application/json")
-	r.Header.Set("X-ShootDesk-Request", "1")
+	r.Header.Set("X-LumotionFlow-Request", "1")
 	if user != "" {
 		r.Header.Set("X-Trim-Userid", user)
 		r.Header.Set("X-Trim-Username", user)

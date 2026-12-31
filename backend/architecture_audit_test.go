@@ -50,7 +50,7 @@ func TestUnauthorizedStreamRejectedBeforeBodyRead(t *testing.T) {
 			body := &observedUploadBody{}
 			r := httptest.NewRequest("POST", prefix+"/api/gallery-files?"+q.Encode(), body)
 			r.Header.Set("Content-Type", "application/octet-stream")
-			r.Header.Set("X-ShootDesk-Request", "1")
+			r.Header.Set("X-LumotionFlow-Request", "1")
 			r.Header.Set("X-Trim-Userid", "1000")
 			r.Header.Set("X-Trim-Username", "admin")
 			r.Header.Set("X-Trim-Isadmin", "true")
@@ -145,7 +145,7 @@ func TestGalleryACLReplacementNeverReturnsDifferentContent(t *testing.T) {
 func TestPrivateScratchCleanupKeepsOriginalsAndRecentFiles(t *testing.T) {
 	dir := t.TempDir()
 	old := time.Now().Add(-48 * time.Hour)
-	files := map[string]bool{"upload-staging/image-crashed": true, "gallery-cache/.media-output-crashed.mp4": true, "gallery-cache/.media-source-crashed": true, "gallery-cache/.gpu-image-crashed.jpg": true, "gallery-cache/.save-crashed": true, "gallery-cache/ready-thumb.jpg": false, "images/.upload-existing": false, "photos/.shootdesk-journal-owned": false}
+	files := map[string]bool{"upload-staging/image-crashed": true, "gallery-cache/.media-output-crashed.mp4": true, "gallery-cache/.media-source-crashed": true, "gallery-cache/.gpu-image-crashed.jpg": true, "gallery-cache/.save-crashed": true, "gallery-cache/ready-thumb.jpg": false, "images/.upload-existing": false, "photos/.lumotionflow-journal-owned": false}
 	for name := range files {
 		p := filepath.Join(dir, name)
 		must(os.MkdirAll(filepath.Dir(p), 0700))

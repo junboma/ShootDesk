@@ -16,7 +16,7 @@ function members(){
 }
 const state=()=>({revision:phase+1,user:{memberId:'p',name:session==='b'?'另一账号':' M 君 ',role:'admin',workRoles:['photographer']},members:members(),bookings:[],customers:[],payments:[],dailyIncome:[],packages:[{id:'pkg',name:'测试套餐',published:true,billing:'package',priceCents:16800,extraPhotoPriceCents:2000,includedPhotos:9,durationMinutes:60}],media:[],shares:[],contracts:[],contractTemplates:[],contractExports:[],staffWorkflows:[],features:{deadlineReminders:true},settings:{availability},feishuApp:{configured:false}});
 const server=http.createServer((req,res)=>{
- const route=new URL(req.url,'http://localhost').pathname.replace('/app/shootdesk','');
+ const route=new URL(req.url,'http://localhost').pathname.replace('/app/lumotionflow','');
  if(route.startsWith('/api/')){
   res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
   if(route==='/api/auth/logout'){session=null;return res.end('{}');}
@@ -34,7 +34,7 @@ const server=http.createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true}),errors=[],results=[];
-const output=process.env.SHOOTDESK_QA_OUTPUT||path.join(os.tmpdir(),'shootdesk-person-labels-073');fs.mkdirSync(output,{recursive:true});
+const output=process.env.LUMOTIONFLOW_QA_OUTPUT||path.join(os.tmpdir(),'lumotionflow-person-labels-073');fs.mkdirSync(output,{recursive:true});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:950}});page.on('pageerror',error=>errors.push(error.stack));
  const nav=view=>page.locator(`.sidebar [data-nav="${view}"]`).evaluate(button=>button.click());
@@ -58,7 +58,7 @@ try{
   if(phase===3&&session==='a')assert.equal(await page.locator('[data-member="q"]').count(),0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));results.push({label,session,phase});
  }
- await page.goto(`http://127.0.0.1:${server.address().port}/app/shootdesk/`);await page.locator('#profile .avatar').waitFor({state:'attached'});
+ await page.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await page.locator('#profile .avatar').waitFor({state:'attached'});
  await check('initial historical duplicates');
  for(phase=1;phase<=3;phase++){
   await page.locator('#refresh').click();await page.locator('#sync-status').filter({hasText:`修订 ${phase+1}`}).waitFor();await check(['','rename','reorder','merge'][phase]);

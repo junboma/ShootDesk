@@ -30,7 +30,7 @@ export function createWeather({ api, getState, esc, today, openEditor, field, in
   let city = null, configured = null, configRequest = null, configAt = 0, cityEpoch = 0;
   const cache = new Map(), requests = new Map();
   try {
-    const saved = JSON.parse(localStorage.getItem('shootdesk-weather-city') || 'null');
+    const saved = JSON.parse(localStorage.getItem('lumotionflow-weather-city') || 'null');
     if (/^\d{6}$/.test(saved?.adcode) && typeof saved?.name === 'string' && saved.name.length <= 60) city = saved;
   } catch {}
   const record = day => city && getState()?.settings?.weatherRecords?.[`${day}/${city.adcode}`];
@@ -139,7 +139,7 @@ export function createWeather({ api, getState, esc, today, openEditor, field, in
       if (el.hasAttribute('data-weather-city')) {
         if (!/^\d{6}$/.test(el.dataset.weatherCity)) return;
         city = { adcode: el.dataset.weatherCity, name: el.dataset.cityName };
-        try { localStorage.setItem('shootdesk-weather-city', JSON.stringify(city)); } catch {}
+        try { localStorage.setItem('lumotionflow-weather-city', JSON.stringify(city)); } catch {}
         ++cityEpoch;
         const results = document.querySelector('#weather-city-results');
         if (results) results.innerHTML = `<p class="hint">已选择 ${esc(city.name)}。关闭后可在当天行程查看。</p>`;

@@ -1,12 +1,12 @@
 import {mapFailureMessage} from './map-errors.js';
-const $=s=>document.querySelector(s),BASE='/app/shootdesk';
+const $=s=>document.querySelector(s),BASE='/app/lumotionflow';
 let token='',initial=null,map,marker,geocoder,selected=null,request=0,searchFlight=null,searchReady=false;
 const status=text=>{$('#map-status').textContent=text;};
 function choose(p){
  if(searchFlight){searchFlight.abort();searchFlight=null;$('#map-search').disabled=false;}
  const name=p.name?.trim()==='地图选点'?'':p.name?.trim() || '',address=p.address?.trim() || '';
  selected={...p,name,address};$('#map-name').textContent=name || address || '地图坐标点';$('#map-address').textContent=address || `${p.lng.toFixed(6)}, ${p.lat.toFixed(6)}`;$('#map-use').disabled=false;
- const markerContent='<div class="shootdesk-map-pin" aria-label="已选地点"><span>●</span></div>';
+ const markerContent='<div class="lumotionflow-map-pin" aria-label="已选地点"><span>●</span></div>';
  if(!marker){marker=new window.AMap.Marker({position:[p.lng,p.lat],content:markerContent,offset:new window.AMap.Pixel(-12,-24),zIndex:200});map.add(marker);}else {marker.setContent(markerContent);marker.setPosition([p.lng,p.lat]);}
  map.setCenter([p.lng,p.lat]);
 }
@@ -33,9 +33,9 @@ async function search(){
  finally{clearTimeout(timeout);if(searchFlight===flight){searchFlight=null;$('#map-search').disabled=false;}}
 }
 $('#map-search').addEventListener('click',search);$('#map-query').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();search();}});
-$('#map-use').addEventListener('click',()=>{if(selected&&token)window.parent.postMessage({type:'shootdesk-map-selected',token,point:selected},location.origin);});
+$('#map-use').addEventListener('click',()=>{if(selected&&token)window.parent.postMessage({type:'lumotionflow-map-selected',token,point:selected},location.origin);});
 window.addEventListener('message',event=>{
- if(event.source!==window.parent || event.origin!==location.origin || event.data?.type!=='shootdesk-map-init' || token)return;
+ if(event.source!==window.parent || event.origin!==location.origin || event.data?.type!=='lumotionflow-map-init' || token)return;
  token=event.data.token;initial=event.data.point;$('#map-query').value=event.data.query || '';start().catch(e=>status(e.message));
 });
 async function start(){
@@ -76,4 +76,4 @@ async function start(){
   clickTimer=setTimeout(()=>resolvePoint({lng:event.lnglat.lng,lat:event.lnglat.lat}),200);
  });
 }
-window.parent.postMessage({type:'shootdesk-map-ready'},location.origin);
+window.parent.postMessage({type:'lumotionflow-map-ready'},location.origin);

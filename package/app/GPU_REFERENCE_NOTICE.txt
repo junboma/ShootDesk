@@ -3,7 +3,7 @@ GPU media backend design reference
 Project: https://github.com/mdjbn/video-sorter
 Reference commit: 929e22aad88d2db63fe08d3cf4093d8fc3ae2bf1
 Reviewed: server/videosorter/media.py
-ShootDesk uses an independently implemented Go backend; this reference is not a runtime dependency.
+Lumotion Flow uses an independently implemented Go backend; this reference is not a runtime dependency.
 
 MIT License
 

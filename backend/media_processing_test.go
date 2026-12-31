@@ -106,7 +106,7 @@ func TestGalleryMediaHEADThroughAuthenticatedRouter(t *testing.T) {
 
 func TestGalleryVideoRangeAndSelectionsWithoutFFmpeg(t *testing.T) {
 	a, st, u, root := galleryFixture(t)
-	t.Setenv("SHOOTDESK_FFMPEG", filepath.Join(t.TempDir(), "missing-ffmpeg"))
+	t.Setenv("LUMOTIONFLOW_FFMPEG", filepath.Join(t.TempDir(), "missing-ffmpeg"))
 	header := []byte("\x00\x00\x00\x18ftypisom\x00\x00\x00\x00isommp42")
 	f, err := os.Create(filepath.Join(root, "clip.mp4"))
 	must(err)

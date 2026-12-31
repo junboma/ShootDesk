@@ -15,7 +15,7 @@ import (
 func TestFrontendDependencyClosure(t *testing.T) {
 	www := filepath.Join("..", "package", "app", "www")
 	handler := (&App{WWW: www}).private()
-	refs := regexp.MustCompile(`(?:from\s*|import\s*\(?\s*|(?:src|href)\s*=\s*)["'](?:\./|/app/shootdesk/)([a-z0-9.-]+\.(?:js|css))["']`)
+	refs := regexp.MustCompile(`(?:from\s*|import\s*\(?\s*|(?:src|href)\s*=\s*)["'](?:\./|/app/lumotionflow/)([a-z0-9.-]+\.(?:js|css))["']`)
 	queue := []string{"/", "/gallery-callback.html", "/map-picker.js", "/map-worker.js"}
 	seen := map[string]bool{}
 	for len(queue) > 0 {

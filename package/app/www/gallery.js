@@ -13,7 +13,7 @@ export async function waitGalleryMedia(url,{fetcher=globalThis.fetch,delay=ms=>n
 
 export function galleryAccessHelpHTML(message,canAuthorize,esc){
  const authorization=/授权/.test(message);
- return `<div class="banner error gallery-access-help" role="alert"><div><strong>${esc(message)}</strong>${authorization?`<p>${canAuthorize?'NAS 文件夹路径不等于访问授权。请确认该目录已授权给摄影档期，再核对当前飞牛账号的目录权限。':'请联系飞牛管理员为摄影档期授权此目录，并核对当前飞牛账号的目录权限。'}</p>`:''}</div><div class="card-actions">${authorization&&canAuthorize?'<button type="button" class="button small primary" data-gallery="reauthorize">授权当前目录</button><button type="button" class="button small" data-gallery="settings">更换目录</button>':''}<button type="button" class="button small" data-gallery="retry-folders">重试</button></div></div>`;
+ return `<div class="banner error gallery-access-help" role="alert"><div><strong>${esc(message)}</strong>${authorization?`<p>${canAuthorize?'NAS 文件夹路径不等于访问授权。请确认该目录已授权给拍摄档期，再核对当前飞牛账号的目录权限。':'请联系飞牛管理员为拍摄档期授权此目录，并核对当前飞牛账号的目录权限。'}</p>`:''}</div><div class="card-actions">${authorization&&canAuthorize?'<button type="button" class="button small primary" data-gallery="reauthorize">授权当前目录</button><button type="button" class="button small" data-gallery="settings">更换目录</button>':''}<button type="button" class="button small" data-gallery="retry-folders">重试</button></div></div>`;
 }
 export function authorizedRootSelection(paths,current='',preferred=''){
  const normalized=value=>String(value).replaceAll('\\','/').replace(/\/+$/,'');
@@ -24,9 +24,9 @@ export function authorizedRootSelection(paths,current='',preferred=''){
  return {paths:choices,selected:choices.includes(candidate)?candidate:''};
 }
 export function createGallery({getState,api,openEditor,field,input,select,textarea,esc,toast,reload,manager,admin,render,ownMedia,maps,folderSDK,editor:editorSession}) {
- const $=s=>document.querySelector(s), base='/app/shootdesk';
- function preference(key,fallback){try{const value=localStorage.getItem('shootdesk-gallery-'+key);return (key==='view'?['albums','photos']:['date-desc','name','manual']).includes(value)?value:fallback;}catch{return fallback;}}
- function remember(key,value){try{localStorage.setItem('shootdesk-gallery-'+key,value);}catch{}}
+ const $=s=>document.querySelector(s), base='/app/lumotionflow';
+ function preference(key,fallback){try{const value=localStorage.getItem('lumotionflow-gallery-'+key);return (key==='view'?['albums','photos']:['date-desc','name','manual']).includes(value)?value:fallback;}catch{return fallback;}}
+ function remember(key,value){try{localStorage.setItem('lumotionflow-gallery-'+key,value);}catch{}}
  const mediaTags=m=>[...new Set([...(m.tags || [])])];
  let search='',category='',tag='',folderFilter='',album=null,folder='',entries=[],nextOffset=0,loading=false,error='',requestId=0;
  let collectionFolder='',galleryView=preference('view','albums'),wallLimit=120,sortMode=preference('sort','date-desc'),summaryData=new Map(),summaryQueue=[],summaryActive=0,summaryEpoch=0,summaryRenderTimer=null,presentationBusy=false;
@@ -206,7 +206,7 @@ export function createGallery({getState,api,openEditor,field,input,select,textar
   authState=createAuthorizationState();authRoot=knownRoot;
   const method=knownRoot?'authorizeSharedFile':'pickSharedFile';
   localStorage.setItem(authorizationKey(authState),JSON.stringify({state:authState,method,memberId,root,expiresAt:Date.now()+600000}));
-  const args={appName:'shootdesk',...(knownRoot?{path:knownRoot}:{}),redirectUri:`${base}/gallery-callback.html`,state:authState};
+  const args={appName:'lumotionflow',...(knownRoot?{path:knownRoot}:{}),redirectUri:`${base}/gallery-callback.html`,state:authState};
   return {method,args,url:sharedAuthorizationURL(method,{origin:location.origin,state:authState,path:knownRoot})};
  }
  async function authorize(knownRoot=''){
@@ -214,7 +214,7 @@ export function createGallery({getState,api,openEditor,field,input,select,textar
   const originalMember=String(state().user?.memberId || ''),originalRoot=state().settings.galleryRoot || '',generation=sessionGeneration;
   const ensureCurrent=()=>{if(generation!==sessionGeneration||!state()||!admin()||String(state().user?.memberId || '')!==originalMember||(state().settings.galleryRoot || '')!==originalRoot)throw Error('当前账号或客片目录已变更，请重新确认授权');};
   try{
-   const sdk=folderSDK?await folderSDK():new (await import('./fnos-sdk.js')).default({appName:'shootdesk'});
+   const sdk=folderSDK?await folderSDK():new (await import('./fnos-sdk.js')).default({appName:'lumotionflow'});
    await sdk.initPromise;ensureCurrent();
    if(!sdk.isStandaloneWeb){
     const result=knownRoot?await sdk.authorizeSharedFile(knownRoot):await sdk.pickSharedFile({title:'选择客片根文件夹',okText:'授权客片文件管理'});
@@ -241,7 +241,7 @@ export function createGallery({getState,api,openEditor,field,input,select,textar
   if(!authState)return;
   try{const result=JSON.parse(localStorage.getItem(authorizationKey(authState,'result')));if(result)await consumeAuthorization(result);}catch{}
  }
- window.addEventListener('message',async event=>{if(event.origin!==location.origin||event.data?.type!=='shootdesk-folder-auth')return;await consumeAuthorization(event.data.result);});
+ window.addEventListener('message',async event=>{if(event.origin!==location.origin||event.data?.type!=='lumotionflow-folder-auth')return;await consumeAuthorization(event.data.result);});
  window.addEventListener('focus',recoverAuthorization);
  document.addEventListener('close',()=>{if(authState)queueMicrotask(recoverAuthorization);},true);
  window.addEventListener('storage',async event=>{if(authState&&event.key===authorizationKey(authState,'result'))await recoverAuthorization();});

@@ -27,12 +27,12 @@ func rawTar(entries []entry) []byte {
 }
 func TestUnsignedExecutablePermissionsAndChecksum(t *testing.T) {
 	binary := []byte{0x7f, 'E', 'L', 'F', 2, 1, 1}
-	inner := rawTar([]entry{{tar.Header{Name: "bin/shootdesk", Mode: 0666}, binary}, {tar.Header{Name: "www/app.js", Mode: 0666}, []byte("const application = true;")}, {tar.Header{Name: "setup.sh", Mode: 0666}, []byte("#!/bin/bash\r\nexit 0\r\n")}})
+	inner := rawTar([]entry{{tar.Header{Name: "bin/lumotionflow", Mode: 0666}, binary}, {tar.Header{Name: "www/app.js", Mode: 0666}, []byte("const application = true;")}, {tar.Header{Name: "setup.sh", Mode: 0666}, []byte("#!/bin/bash\r\nexit 0\r\n")}})
 	var compressed bytes.Buffer
 	gz := gzip.NewWriter(&compressed)
 	gz.Write(inner)
 	gz.Close()
-	manifest := []byte("appname = shootdesk\nversion = 0.2.0\nchecksum = old\n")
+	manifest := []byte("appname = lumotionflow\nversion = 0.2.0\nchecksum = old\n")
 	unsigned := rawTar([]entry{{tar.Header{Name: "app.tgz", Mode: 0666}, compressed.Bytes()}, {tar.Header{Name: "manifest", Mode: 0666}, manifest}, {tar.Header{Name: "cmd/main", Mode: 0666}, []byte("#!/bin/bash\nexit 0\n")}})
 	var wrapped bytes.Buffer
 	zip := gzip.NewWriter(&wrapped)

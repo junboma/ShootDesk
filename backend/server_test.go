@@ -84,7 +84,7 @@ func (f *fixture) at(url, user, method string, payload M, headers map[string]str
 		f.t.Fatal(e)
 	}
 	r.Header.Set("Content-Type", "application/json")
-	r.Header.Set("X-ShootDesk-Request", "1")
+	r.Header.Set("X-LumotionFlow-Request", "1")
 	r.Header.Set("If-Match", fmt.Sprint(f.snapshot().Revision))
 	if user != "" {
 		r.Header.Set("X-Trim-Userid", user)
@@ -269,7 +269,7 @@ func TestInvalidTimesURLsAndRequestOrigin(t *testing.T) {
 		f.status(f.req("alice", "media", "POST", M{"title": "坏链接", "purpose": "client", "kind": "album", "url": url}, nil), 400)
 	}
 	f.status(f.req("alice", "media", "POST", M{"title": "空引用", "purpose": "sample", "kind": "album"}, nil), 400)
-	for _, h := range []map[string]string{{"Sec-Fetch-Site": "cross-site"}, {"X-ShootDesk-Request": ""}, {"Content-Type": "text/plain"}} {
+	for _, h := range []map[string]string{{"Sec-Fetch-Site": "cross-site"}, {"X-LumotionFlow-Request": ""}, {"Content-Type": "text/plain"}} {
 		r := f.req("alice", "customers", "POST", M{"name": "跨站", "phone": "1"}, h)
 		if r.code != 403 && r.code != 415 {
 			t.Fatalf("unexpected %d", r.code)

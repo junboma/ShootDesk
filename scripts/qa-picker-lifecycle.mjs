@@ -4,7 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import assert from 'node:assert/strict';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
-const output=path.join(os.tmpdir(),'shootdesk-picker-070');fs.mkdirSync(output,{recursive:true});
+const output=path.join(os.tmpdir(),'lumotionflow-picker-070');fs.mkdirSync(output,{recursive:true});
 const html=`<!doctype html><meta charset="utf-8"><body><form id="form"><fieldset id="fields">${Array.from({length:20},(_,i)=>`<label>选项${i}<select name="s${i}"><option value="a">甲</option><option value="b">乙</option></select></label>`).join('')}</fieldset></form><section id="gallery"></section><script type="module">import {installControlPickers} from '/control-pickers.js';window.pickers=installControlPickers();window.ready=true;</script>`;
 const server=http.createServer((req,res)=>{
  const name=req.url.slice(1);

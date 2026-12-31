@@ -1,4 +1,4 @@
-module shootdesk
+module lumotionflow
 
 go 1.26.0
 

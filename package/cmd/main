@@ -4,7 +4,7 @@ umask 077
 
 : "${TRIM_APPDEST:?Missing TRIM_APPDEST}"
 : "${TRIM_PKGVAR:?Missing TRIM_PKGVAR}"
-SERVER="${TRIM_APPDEST}/bin/shootdesk"
+SERVER="${TRIM_APPDEST}/bin/lumotionflow"
 PID_FILE="${TRIM_PKGVAR}/app.pid"
 READY_FILE="${TRIM_PKGVAR}/app.ready"
 LOG_FILE="${TRIM_PKGVAR}/app.log"
@@ -82,7 +82,7 @@ start_app() {
   startup_error="$(tail -n 1 "$LOG_FILE" 2>/dev/null || true)"
   case "$startup_error" in
     *"应用启动失败: "*) failure "${startup_error#*应用启动失败: }。请检查应用日志 app.log；原有数据不会自动重置。" ;;
-    *) failure "摄影档期未能在 15 秒内就绪：请查看 app.log，检查应用用户对程序和数据目录的权限及剩余空间。原有数据不会自动重置。" ;;
+    *) failure "拍摄档期未能在 15 秒内就绪：请查看 app.log，检查应用用户对程序和数据目录的权限及剩余空间。原有数据不会自动重置。" ;;
   esac
 }
 stop_app() {

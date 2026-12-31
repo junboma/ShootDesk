@@ -33,7 +33,7 @@ func (a *App) fnCall(method string, data M) any {
 		defer transport.CloseIdleConnections()
 		client = &http.Client{Transport: transport, Timeout: 10 * time.Second}
 	}
-	req, e := http.NewRequest("POST", "http://localhost/api/v1/trimapp", bytes.NewBufferString(jsonText(M{"reqId": randomID(8), "req": method, "appName": "shootdesk", "data": data})))
+	req, e := http.NewRequest("POST", "http://localhost/api/v1/trimapp", bytes.NewBufferString(jsonText(M{"reqId": randomID(8), "req": method, "appName": "lumotionflow", "data": data})))
 	must(e)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)

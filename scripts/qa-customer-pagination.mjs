@@ -7,7 +7,7 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const availability={mode:'dates',overrides:[]};
 const state={revision:1,user:{memberId:'p',name:'分页测试',role:'admin',workRoles:['photographer']},members:[{id:'p',name:'分页测试',role:'admin',workRoles:['photographer'],active:true,availability}],customers:Array.from({length:105},(_,i)=>({id:'c'+i,name:'客户'+String(i).padStart(3,'0'),ownerId:'p',tags:[]})),bookings:[],packages:[],media:[],payments:[],dailyIncome:[],shares:[],contracts:[],contractTemplates:[],contractExports:[],staffWorkflows:[],settings:{availability},features:{deadlineReminders:true},feishuApp:{configured:false}};
 const server=http.createServer((req,res)=>{
- const route=new URL(req.url,'http://localhost').pathname.replace('/app/shootdesk','');
+ const route=new URL(req.url,'http://localhost').pathname.replace('/app/lumotionflow','');
  if(route.startsWith('/api/')){
   res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
   if(route==='/api/state')return res.end(JSON.stringify(state));
@@ -22,11 +22,11 @@ const server=http.createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const browser=await chromium.launch({headless:true}),errors=[],results=[];
-const output=process.env.SHOOTDESK_QA_OUTPUT||path.join(os.tmpdir(),'shootdesk-customer-pagination-075');fs.mkdirSync(output,{recursive:true});
+const output=process.env.LUMOTIONFLOW_QA_OUTPUT||path.join(os.tmpdir(),'lumotionflow-customer-pagination-075');fs.mkdirSync(output,{recursive:true});
 try{
  for(const width of [320,390,411,432,480,768,1280]){
   const page=await browser.newPage({viewport:{width,height:950},isMobile:width<=480,hasTouch:width<=1024});page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/app/shootdesk/`);await page.locator('#profile .avatar').waitFor({state:'attached'});
+  await page.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await page.locator('#profile .avatar').waitFor({state:'attached'});
   await page.locator('.sidebar [data-nav=customers]').evaluate(el=>el.click());
   const footer=page.locator('.customer-pagination');
   assert.ok((await footer.innerText()).includes('显示第 1–50 位 · 共 105 位客户'));

@@ -18,7 +18,7 @@ import (
 )
 
 func TestGalleryPreviewBudgetRejectsBeforeDecode(t *testing.T) {
-	t.Setenv("SHOOTDESK_PREVIEW_MEMORY_MB", "64")
+	t.Setenv("LUMOTIONFLOW_PREVIEW_MEMORY_MB", "64")
 	a, _, _, root := galleryFixture(t)
 	f, err := os.Create(filepath.Join(root, "oversized.jpg"))
 	must(err)
@@ -30,9 +30,9 @@ func TestGalleryPreviewBudgetRejectsBeforeDecode(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "内存预算") {
 		t.Fatalf("expected budget rejection, got %v", err)
 	}
-	t.Setenv("SHOOTDESK_PREVIEW_MEMORY_MB", "invalid")
+	t.Setenv("LUMOTIONFLOW_PREVIEW_MEMORY_MB", "invalid")
 	eq(t, galleryPreviewPixelLimit(), int64(512*1024*1024/16))
-	t.Setenv("SHOOTDESK_PREVIEW_MEMORY_MB", "2048")
+	t.Setenv("LUMOTIONFLOW_PREVIEW_MEMORY_MB", "2048")
 	eq(t, galleryPreviewPixelLimit(), int64(100_000_000))
 }
 

@@ -113,14 +113,14 @@ test('等待 SDK 初始化后识别独立浏览器，并恢复没有 opener 的�
  createGallery({getState:()=>state,api:async(route,method,body)=>{if(route==='gallery-roots')return {local:false,paths:[]};if(route==='settings'){calls.push({route,body});state.settings.galleryRoot=body.galleryRoot;}return {albums:[],nextOffset:0};},esc,toast:m=>toasts.push(m),reload:async()=>{},render(){},manager:()=>true,admin:()=>true,folderSDK:()=>sdk});
  await events.click({target:{closest:()=>({dataset:{gallery:'choose-root'},hasAttribute:()=>false})}});
  assert.equal(calls[0]?.method,'pickSharedFile',toasts.join());
- const result={appName:'shootdesk',method:'pickSharedFile',state:calls[0].args.state,status:'success',path:['/new']};
- saved.set('shootdesk-folder-auth-result:'+result.state,JSON.stringify(result));
+ const result={appName:'lumotionflow',method:'pickSharedFile',state:calls[0].args.state,status:'success',path:['/new']};
+ saved.set('lumotionflow-folder-auth-result:'+result.state,JSON.stringify(result));
  globalThis.document.querySelector=selector=>selector==='#editor'?{open:true}:selector==='#dialog-title'?{textContent:'编辑客户'}:null;
  await windowEvents.focus();assert.equal(state.settings.galleryRoot,'/old','授权回调不能关闭或覆盖其他表单');
  globalThis.document.querySelector=()=>null;
  await windowEvents.focus();assert.equal(state.settings.galleryRoot,'/new');
  // Delivery through a second channel cannot trigger another settings write.
- await windowEvents.message({origin:location.origin,data:{type:'shootdesk-folder-auth',result}});
+ await windowEvents.message({origin:location.origin,data:{type:'lumotionflow-folder-auth',result}});
  assert.equal(calls.filter(c=>c.route==='settings').length,1);
  delete globalThis.localStorage;delete globalThis.location;
 });

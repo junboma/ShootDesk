@@ -53,7 +53,7 @@ func writeTar(entries []entry) ([]byte, error) {
 		name := strings.TrimPrefix(h.Name, "./")
 		if h.Typeflag == tar.TypeDir {
 			h.Mode = 0755
-		} else if strings.HasPrefix(name, "cmd/") || name == "bin/shootdesk" {
+		} else if strings.HasPrefix(name, "cmd/") || name == "bin/lumotionflow" {
 			h.Mode = 0755
 		}
 		if strings.HasPrefix(name, "cmd/") || strings.HasSuffix(name, ".sh") {
@@ -175,7 +175,7 @@ func notices(file string) error {
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))
 	var out strings.Builder
-	out.WriteString("ShootDesk Go + SQLite — third-party notices\n\nVersions are pinned in backend/go.mod and backend/go.sum.\n\n")
+	out.WriteString("Lumotion Flow Go + SQLite — third-party notices\n\nVersions are pinned in backend/go.mod and backend/go.sum.\n\n")
 	sdk, e := os.ReadFile(filepath.Join(runtime.GOROOT(), "LICENSE"))
 	if e != nil {
 		return e
