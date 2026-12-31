@@ -9,6 +9,7 @@ if ! . "${TRIM_APPDEST:?}/setup.sh"; then
 fi
 
 prepare_runtime_permissions || exit 1
+reset_private_data_if_requested || exit 1
 # Match the 0.2.11 lifecycle: installation prepares files, while fnOS invokes
 # cmd/main in its own START context. Do not retain an INSTALL-context process.
 exit 0

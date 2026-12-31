@@ -61,7 +61,7 @@ func checkStoredDatabaseHeader(file string) error {
 		return errors.New("数据库格式不正确或初始化不完整，拒绝自动重置")
 	}
 	if binary.BigEndian.Uint32(header[60:64]) != currentSchema || binary.BigEndian.Uint32(header[68:72]) != databaseApplicationID {
-		return errors.New("数据库标识或版本不受支持，请使用当前版本的独立数据目录")
+		return errors.New("数据库标识或版本不受支持。如需重新设置，请先停止应用，在应用配置中选择“清空 data 并重新初始化”，并输入“清空应用数据”确认；这会删除当前应用业务数据")
 	}
 	return nil
 }

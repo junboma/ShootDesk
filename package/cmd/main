@@ -5,6 +5,7 @@ umask 077
 : "${TRIM_APPDEST:?Missing TRIM_APPDEST}"
 : "${TRIM_PKGVAR:?Missing TRIM_PKGVAR}"
 SERVER="${TRIM_APPDEST}/bin/lumotionflow"
+DATA_ROOT="${TRIM_PKGVAR}/data"
 PID_FILE="${TRIM_PKGVAR}/app.pid"
 READY_FILE="${TRIM_PKGVAR}/app.ready"
 LOG_FILE="${TRIM_PKGVAR}/app.log"
@@ -54,15 +55,16 @@ start_app() {
     return 1
   fi
 
+  private_data_ready || return 1
   prepare_runtime_permissions || return 1
   local pid
   pid="$(read_pid)" || pid=""
   if process_matches "$pid"; then failure "应用进程存在但服务未就绪，请先停止应用并查看 app.log。"; return 1; fi
   [ -x "$SERVER" ] || { failure "Go 服务程序不存在或不可执行，请重新安装应用。"; return 1; }
-  mkdir -p "$TRIM_PKGVAR/data" || { failure "无法创建应用数据目录，请检查权限和存储空间。"; return 1; }
+  mkdir -p "$DATA_ROOT" || { failure "无法创建应用数据目录，请检查权限和存储空间。"; return 1; }
   rm -f "$READY_FILE" "$SOCKET_PATH" "$PID_FILE"
   if [ -f "$LOG_FILE" ] && [ "$(wc -c < "$LOG_FILE")" -gt 2097152 ]; then mv -f "$LOG_FILE" "$LOG_FILE.1"; fi
-  TRIM_API_TOKEN="${TRIM_API_TOKEN:-}" DATA_DIR="$TRIM_PKGVAR/data" SOCKET_PATH="$SOCKET_PATH" READY_FILE="$READY_FILE" \
+  TRIM_API_TOKEN="${TRIM_API_TOKEN:-}" DATA_DIR="$DATA_ROOT" SOCKET_PATH="$SOCKET_PATH" READY_FILE="$READY_FILE" \
     nohup "$SERVER" >> "$LOG_FILE" 2>&1 < /dev/null &
   pid="$!"
   printf '%s\n' "$pid" > "$PID_FILE"

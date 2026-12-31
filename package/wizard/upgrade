@@ -1,14 +1,42 @@
 [
   {
-    "stepTitle": "Lumotion Flow · 拍摄档期",
+    "stepTitle": "Lumotion Flow · 数据初始化",
     "items": [
       {
         "type": "tips",
-        "helpText": "让光影流动，让拍摄有序。安装后从飞牛桌面或 App 打开应用，创建管理员账号；本版本使用独立 schema 5，不接受旧品牌或旧版本业务备份，请重新设置。"
+        "helpText": "正常安装或升级请选择“保留当前数据”。若因旧数据库版本无法启动，可先在应用中心停止应用，再选择“清空 data 并重新初始化”。这会永久删除本应用 data 中的账号、预约、客户、凭据与档案附件；不保留旧目录、不删除 NAS 原片目录。"
+      },
+      {
+        "type": "select",
+        "field": "wizard_data_action",
+        "label": "应用数据处理",
+        "initValue": "keep",
+        "options": [
+          {
+            "label": "保留当前数据（默认）",
+            "value": "keep"
+          },
+          {
+            "label": "清空 data 并重新初始化",
+            "value": "reset"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "field": "wizard_data_confirm",
+        "label": "选择清空时，完整输入：清空应用数据",
+        "initValue": "",
+        "rules": [
+          {
+            "pattern": "^$|^清空应用数据$",
+            "message": "请完整输入“清空应用数据”，或保留为空。"
+          }
+        ]
       },
       {
         "type": "tips",
-        "helpText": "无需设置端口或安装独立数据库。默认共享目录为 lumotionflow/photos；请在“设置与备份 → 客片存储”选择并授权目录。账号、目录授权与飞书配置在应用内完成。"
+        "helpText": "确认清空只执行一次，避免保存配置或后续升级重复删除新数据。清空后仍使用原 data 文件夹。完成后在应用中心点击启动，再创建管理员；在“设置与备份”重新设置目录与飞书。"
       }
     ]
   }

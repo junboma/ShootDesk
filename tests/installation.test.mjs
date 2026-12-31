@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -103,8 +103,10 @@ test('安装、升级和配置向导均不收集路径或套餐端口', () => {
   const steps = JSON.parse(read(`package/wizard/${name}`));
   const items = steps.flatMap(step => step.items);
   assert.ok(items.length > 0);
-  assert.ok(items.every(item => item.type === 'tips'));
-  assert.ok(items.some(item => item.helpText.includes('设置与备份')));
+  assert.ok(items.every(item => ['tips','select','text'].includes(item.type)));
+  assert.deepEqual(items.filter(item=>item.field).map(item=>item.field),['wizard_data_action','wizard_data_confirm']);
+  assert.equal(items.find(item=>item.field==='wizard_data_action').initValue,'keep');
+  assert.ok(items.some(item => item.helpText?.includes('设置与备份')));
  }
  assert.ok(/^checkport=false$/m.test(read('package/manifest')));
  assert.ok(/^disable_authorization_path=false$/m.test(read('package/manifest')));
@@ -113,4 +115,62 @@ test('安装、升级和配置向导均不收集路径或套餐端口', () => {
  assert.ok(!main.includes('--public-port'));
  assert.ok(!main.includes('INSTALL_GALLERY_ROOT'));
  assert.ok(main.includes('if ! kill -0 "$pid" 2>/dev/null; then break; fi'));
+});
+
+function resetFixture(t){
+ const folder=mkdtempSync(path.join(tmpdir(),'lumotionflow data reset '));t.after(()=>rmSync(folder,{recursive:true,force:true}));
+ const target=path.join(folder,'target'),variable=path.join(folder,'var'),data=path.join(variable,'data'),outside=path.join(folder,'photos');
+ mkdirSync(path.join(target,'bin'),{recursive:true});mkdirSync(data,{recursive:true});mkdirSync(outside);
+ writeFileSync(path.join(target,'setup.sh'),read('package/app/setup.sh'));writeFileSync(path.join(target,'bin/lumotionflow'),'program');
+ writeFileSync(path.join(data,'studio.db'),'previous database');writeFileSync(path.join(outside,'original.jpg'),'original photo');writeFileSync(path.join(variable,'app.log'),'preserve log');
+ const unix=p=>p.replaceAll('\\','/');
+ function run(hook='install_callback',extra={},active=false){
+  const result=spawnSync(bash,['-c',(active?'printf "%s" $$ > "$TRIM_PKGVAR/app.pid"; ':'')+'exec bash "$TEST_HOOK"'],{cwd:root,encoding:'utf8',timeout:5000,env:{...process.env,MSYS_NO_PATHCONV:'1',TRIM_APPDEST:unix(target),TRIM_PKGVAR:unix(variable),TRIM_TEMP_LOGFILE:'',TEST_HOOK:unix(path.join(root,'package/cmd',hook)),...extra}});
+  assert.ifError(result.error);return result;
+ }
+ return {folder,target,variable,data,outside,run,reset:{wizard_data_action:'reset',wizard_data_confirm:'清空应用数据'}};
+}
+
+test('明确确认后清空应用data，仍在原位置初始化且不保留旧目录',t=>{
+ const f=resetFixture(t);const result=f.run('install_callback',f.reset);assert.equal(result.status,0,result.stderr);
+ assert.equal(existsSync(path.join(f.data,'studio.db')),false);assert.equal(existsSync(f.data),true);
+ assert.equal(readFileSync(path.join(f.outside,'original.jpg'),'utf8'),'original photo');
+ assert.equal(readFileSync(path.join(f.variable,'app.log'),'utf8'),'preserve log');
+ assert.ok(read('package/cmd/main').includes('DATA_ROOT="${TRIM_PKGVAR}/data"'));
+});
+
+test('没有明确确认则不清空，重复安装或配置不再次删除新数据',t=>{
+ const f=resetFixture(t);
+ assert.equal(f.run().status,0);assert.equal(readFileSync(path.join(f.data,'studio.db'),'utf8'),'previous database');
+ assert.notEqual(f.run('install_callback',{wizard_data_action:'reset',wizard_data_confirm:''}).status,0);
+ assert.equal(readFileSync(path.join(f.data,'studio.db'),'utf8'),'previous database');
+ assert.equal(f.run('upgrade_callback',f.reset).status,0);writeFileSync(path.join(f.data,'studio.db'),'new database');
+ assert.equal(f.run('config_callback',f.reset).status,0);assert.equal(readFileSync(path.join(f.data,'studio.db'),'utf8'),'new database');
+});
+
+test('清空应用数据拒绝活动进程和目录链接，原片不被触碰',t=>{
+ const f=resetFixture(t);assert.notEqual(f.run('config_callback',f.reset,true).status,0);
+ assert.equal(readFileSync(path.join(f.data,'studio.db'),'utf8'),'previous database');
+ rmSync(path.join(f.variable,'app.pid'));rmSync(f.data,{recursive:true});
+ symlinkSync(f.outside,f.data,process.platform==='win32'?'junction':'dir');
+ assert.notEqual(f.run('config_callback',f.reset).status,0);
+ assert.equal(readFileSync(path.join(f.outside,'original.jpg'),'utf8'),'original photo');
+});
+
+test('清空data仅移除内部链接，异常初始化记录会阻止再次清空',t=>{
+ const f=resetFixture(t);symlinkSync(f.outside,path.join(f.data,'linked-photos'),process.platform==='win32'?'junction':'dir');
+ assert.equal(f.run('install_callback',f.reset).status,0);
+ assert.equal(readFileSync(path.join(f.outside,'original.jpg'),'utf8'),'original photo');
+ writeFileSync(path.join(f.data,'studio.db'),'current data');
+ writeFileSync(path.join(f.variable,'.data-reset-v5.done'),'pending\n');
+ assert.notEqual(f.run('config_callback',f.reset).status,0);
+ assert.equal(readFileSync(path.join(f.data,'studio.db'),'utf8'),'current data');
+ assert.notEqual(f.run('install_callback',{...f.reset,TRIM_PKGVAR:'/'}).status,0);
+});
+
+test('初始化未完成时真实启动脚本拒绝启动，原data不再被修改',t=>{
+ const f=resetFixture(t);writeFileSync(path.join(f.variable,'.data-reset-v5.done'),'pending\n');
+ const result=spawnSync(bash,[path.join(root,'package/cmd/main'),'start'],{cwd:root,encoding:'utf8',timeout:5000,env:{...process.env,MSYS_NO_PATHCONV:'1',TRIM_APPDEST:f.target.replaceAll('\\','/'),TRIM_PKGVAR:f.variable.replaceAll('\\','/'),TRIM_TEMP_LOGFILE:''}});
+ assert.ifError(result.error);assert.notEqual(result.status,0);assert.match(result.stderr,/初始化未完成/);
+ assert.equal(readFileSync(path.join(f.data,'studio.db'),'utf8'),'previous database');
 });
