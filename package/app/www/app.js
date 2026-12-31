@@ -768,7 +768,7 @@ document.addEventListener('keydown', event => { if (event.key === 'Escape') $('#
 const bookingServices=createBookingTags({getState:()=>state,api,reload:load,esc,manager,toast,multiple:true});
 const bookingTags=createBookingTags({getState:()=>state,api,reload:load,esc,manager,toast});
 const dailyIncome = createDailyIncome({openEditor,api,getState:()=>state,today,esc,money,name,render,reload:load,toast});
-const contracts = createContracts({api,getState:()=>state,openEditor,esc,toast,reload:load,money,render,getBusy:()=>busy});
+const contracts = createContracts({api,getState:()=>state,openEditor,esc,toast,reload:load,money,render,getBusy:()=>busy,editor});
 const costs = createCosts({api, getState:()=>state, openEditor, esc, money, getBusy:()=>busy, toast,manager,reload:load});
 const features = createFeatures({ getState: () => state, api, openEditor, field, input, select, textarea, esc, toast, reload: load, manager, admin, editor });
 const weather = createWeather({ api, getState:()=>state, esc, today, openEditor, field, input, textarea, admin, canRecord:canSchedule, getBusy:()=>busy, toast });

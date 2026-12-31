@@ -122,6 +122,12 @@ func (a *App) staffSaveExternalConfig(st *State, tx *sql.Tx, u User, cfg staffEx
 	if (cfg.Tasks || cfg.Calendar || cfg.Bitable) && (app.AppID == "" || app.TenantKey == "") {
 		fail(400, "请先配置企业应用和 tenant_key")
 	}
+	// A settings save is not a forced resynchronization command. Validate the
+	// current permissions and input first, then leave queues and audit history
+	// alone when the effective configuration is unchanged.
+	if cfg == readStaffExternalConfig(tx) {
+		return
+	}
 	_, err := tx.Exec("INSERT INTO app_integration_secrets(name,value) VALUES('staff_external',?) ON CONFLICT(name) DO UPDATE SET value=excluded.value", jsonText(cfg))
 	must(err)
 	a.staffExternalPlan(st, State{}, tx)

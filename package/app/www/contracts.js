@@ -150,8 +150,9 @@ export function checkContract(r) {
  catch(error){issues.push(error.message);}
  return [...new Set(issues)];
 }
-export function createContracts({api,getState,openEditor,esc,toast,reload,money,render,getBusy}) {
+export function createContracts({api,getState,openEditor,esc,toast,reload,money,render,getBusy,editor}) {
  let tab='contracts',query='',acting=false;
+ const captureEditor=()=>{const active=dialogSession(),owner=editor?.token();return ()=>active()&&(!editor||editor.token()===owner&&(!owner||editor.isCurrent(owner)));};
  const state=()=>getState(),rows=()=>state()?.[tab] || [],find=(group,id)=>(state()?.[group] || []).find(r=>r.id===id);
  const button=(label,attr,cls='')=>`<button type="button" class="button small ${cls}" ${attr}>${label}</button>`;
  const statuses={draft:'草稿',signed:'已登记签署',void:'已作废'};
@@ -270,7 +271,7 @@ export function createContracts({api,getState,openEditor,esc,toast,reload,money,
    popup.showModal();
  }
  async function exportContract(r){
-   const active=dialogSession();
+   const active=captureEditor();
    if(r.status==='void'){toast('已作废合同请仅查看历史版本');return;}
    const issues=checkContract(r);if(issues.length){openEditor('合同待完善',`<div class="banner info">${issues.map(esc).join('<br>')}</div>`,null,'',true);return;}
    const result=await api('contractExports','POST',{contractId:r.id});if(!active())return;await reload();if(!active())return;preview(find('contractExports',result.id),true);

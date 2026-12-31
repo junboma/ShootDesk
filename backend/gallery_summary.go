@@ -130,13 +130,27 @@ func mustRelative(root, full string) string {
 
 // Covers share the same selection and ACL rules as original reads.
 func (d *galleryDirectory) cover() string {
-	candidates := []string{}
+	cover := ""
+	choose := func(candidates []string) bool {
+		d.inspectFiles(candidates, func(name string, file *os.File, _ os.FileInfo) bool {
+			var head [512]byte
+			count, _ := file.Read(head[:])
+			if !galleryContentOK(name, head[:count]) {
+				return true
+			}
+			cover = name
+			return false
+		})
+		return cover != ""
+	}
 	if d.limited {
+		candidates := []string{}
 		for _, raw := range d.selection {
 			if name, ok := raw.(string); ok {
 				candidates = append(candidates, filepath.FromSlash(name))
 			}
 		}
+		choose(candidates)
 	} else {
 		dirs := []string{"."}
 		remaining := 1000
@@ -148,6 +162,7 @@ func (d *galleryDirectory) cover() string {
 				continue
 			}
 			remaining -= len(entries)
+			candidates := []string{}
 			for _, entry := range entries {
 				if isGalleryInternal(entry.Name()) || entry.Type()&os.ModeSymlink != 0 {
 					continue
@@ -159,12 +174,10 @@ func (d *galleryDirectory) cover() string {
 					candidates = append(candidates, name)
 				}
 			}
-			if len(candidates) > 0 {
+			if choose(candidates) {
 				break
 			}
 		}
 	}
-	cover := ""
-	d.inspectFiles(candidates, func(name string, _ *os.File, _ os.FileInfo) bool { cover = name; return false })
 	return cover
 }

@@ -151,7 +151,41 @@ func one(v any, choices ...string) string {
 	fail(400, "选项不正确")
 	return ""
 }
-func match(pattern, value string) bool { return regexp.MustCompile(pattern).MatchString(value) }
+
+// These patterns are fixed source-code validation rules. Compile once; never
+// retain caller-provided patterns in a growing cache.
+var validationPatterns = func() map[string]*regexp.Regexp {
+	patterns := []string{
+		`^#[0-9a-fA-F]{6}$`,
+		`^([01]\d|2[0-3]):[0-5]\d$`,
+		`^/(docx|docs|wiki|sheets|base|mindnotes)/[^/]+`,
+		`^[0-6]$`,
+		`^[0-9]+$`,
+		`^[0-9]{5}$`,
+		`^[A-Z_]{3,64}$`,
+		`^[A-Za-z0-9_@.:-]+$`,
+		`^[A-Za-z0-9_]+$`,
+		`^[a-f0-9]{32}$`,
+		`^[a-f0-9]{64}$`,
+		`^[a-z0-9][a-z0-9_.@-]{2,63}$`,
+		`^[a-zA-Z0-9_-]{1,64}$`,
+	}
+	compiled := make(map[string]*regexp.Regexp, len(patterns))
+	for _, pattern := range patterns {
+		compiled[pattern] = regexp.MustCompile(pattern)
+	}
+	return compiled
+}()
+
+func match(pattern, value string) bool {
+	compiled, ok := validationPatterns[pattern]
+	if !ok {
+		// Preserve the helper's original interface for tests or future callers.
+		// Unregistered expressions are compiled locally and never cached.
+		return regexp.MustCompile(pattern).MatchString(value)
+	}
+	return compiled.MatchString(value)
+}
 func merge(a, b M) M {
 	r := M{}
 	for k, v := range a {
