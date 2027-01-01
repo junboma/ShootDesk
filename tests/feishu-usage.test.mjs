@@ -10,6 +10,7 @@ test('调用说明区分卡片和三个可选同步，不将本地计数冒充�
  for(const text of ['机器人卡片','个人任务','日历邀请','多维表格','没有接入飞书原生审批','不等于一次接口调用','不能当成官方已用量或余额','限时月份','Webhook'])assert.ok(html.includes(text),text);
  assert.match(html,/custom-app-api-call-limit/);assert.match(html,/frequency-control/);
  const config=staffSyncConfigHTML({},{field,input,esc});
+ assert.doesNotMatch(config,/<input[^>]*name="confirm"/);
  assert.match(config,/每月请求保护上限/);assert.match(config,/默认60分钟检查一次/);
  assert.match(config,/name="monthlyBudget"[^>]*value="1000000"/);
  assert.match(staffSyncConfigHTML({monthlyBudget:0},{field,input,esc}),/name="monthlyBudget"[^>]*value="0"/);

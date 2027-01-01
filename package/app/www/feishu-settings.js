@@ -30,7 +30,7 @@ export function createFeishuSettings({api,getState,active,openEditor,field,input
  }
  async function afterSave(revision=0){await reload(true);if(Number(getState()?.revision)<Number(revision))await reload(true);await refresh(true);}
  function confirm(title,message,action){
-  openEditor(title,`<p class="banner info">${message}</p>${field('输入“确认”保存',input('confirm','','text','required pattern="确认"'),true)}`,async data=>{if(data.get('confirm')!=='确认')throw Error('请输入确认');await action();return afterSave;});
+  openEditor(title,`<p class="banner info">${message}</p>`,async data=>{await action();return afterSave;});
  }
  async function toggle(feature,enabled){
   if(getState()?.user?.role!=='admin')throw Error('仅管理员可配置飞书功能');

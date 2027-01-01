@@ -14,6 +14,7 @@ import (
 	larkcore "github.com/larksuite/oapi-sdk-go/v3/core"
 	"github.com/larksuite/oapi-sdk-go/v3/event/dispatcher"
 	"github.com/larksuite/oapi-sdk-go/v3/event/dispatcher/callback"
+	larkapplication "github.com/larksuite/oapi-sdk-go/v3/service/application/v6"
 	larkim "github.com/larksuite/oapi-sdk-go/v3/service/im/v1"
 	larkws "github.com/larksuite/oapi-sdk-go/v3/ws"
 )
@@ -192,7 +193,25 @@ func (a *App) staffDispatcher(cfg feishuAppConfig, revision string) *dispatcher.
 		}
 		return a.staffCapture(revision, e.EventV2Base.Header.EventID, e.EventV2Base.Header.TenantKey, *e.Event.Sender.SenderId.OpenId, *m.MessageId, "message", M{"text": textField(content, "text", 500)})
 	})
+	d.OnP2BotMenuV6(func(ctx context.Context, e *larkapplication.P2BotMenuV6) error {
+		if e == nil || e.EventV2Base == nil || e.EventV2Base.Header == nil || e.EventV2Base.Header.AppID != cfg.AppID || e.EventV2Base.Header.TenantKey != cfg.TenantKey || e.Event == nil || e.Event.EventKey == nil || e.Event.Operator == nil || e.Event.Operator.OperatorId == nil || e.Event.Operator.OperatorId.OpenId == nil {
+			return nil
+		}
+		command := staffBotMenuCommands[*e.Event.EventKey]
+		if command == "" {
+			return nil
+		}
+		// Use the same persisted, deduplicated path as an authenticated text
+		// command. Menu keys never carry arbitrary business actions or identity.
+		return a.staffCapture(revision, e.EventV2Base.Header.EventID, e.EventV2Base.Header.TenantKey, *e.Event.Operator.OperatorId.OpenId, "menu:"+e.EventV2Base.Header.EventID, "message", M{"text": command})
+	})
 	return d
+}
+
+var staffBotMenuCommands = map[string]string{
+	"lf_today": "今日安排", "lf_tasks": "我的任务", "lf_pending": "我的待确认",
+	"lf_schedule": "查档期", "lf_new_booking": "新建预约", "lf_approvals": "待审批",
+	"lf_sync_tasks": "同步任务", "lf_menu": "菜单", "lf_manage": "管理预约",
 }
 
 func staffIM(cfg feishuAppConfig, client *http.Client) *larkim.V1 {
@@ -437,6 +456,8 @@ func (a *App) staffText(st *State, tx *sql.Tx, cfg feishuAppConfig, rev, tenant,
 		a.staffCreateForm(st, tx, cfg, rev, u, eventID, nil)
 	case "待审批":
 		a.staffRequestList(st, tx, cfg, rev, u, eventID)
+	case "管理预约":
+		a.staffCommand(st, tx, cfg, rev, u, M{"action": "manage-list"}, M{}, eventID)
 	default:
 		a.staffMenu(tx, cfg, rev, u, eventID)
 	}

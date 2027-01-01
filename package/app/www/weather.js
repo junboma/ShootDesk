@@ -149,8 +149,8 @@ export function createWeather({ api, getState, esc, today, openEditor, field, in
       }
       if (el.hasAttribute('data-weather-delete') && (city || el.dataset.recordCity) && canRecord()) {
         const day = el.dataset.weatherDelete, selectedCity = el.dataset.recordCity ? {adcode:el.dataset.recordCity, name:el.dataset.recordCityName} : {...city};
-        openEditor('删除天气记录', `<p>将删除 ${esc(day)} · ${esc(selectedCity.name)} 的手动天气记录。请先确认已备份；摄影师仅可删除本人记录。</p>${field('输入日期确认删除', input('confirm', '', 'text', 'required'), true)}`, async form => {
-          await api('weather-record/delete', 'POST', {date:day, city:selectedCity.adcode, confirm:form.get('confirm')});
+        openEditor('删除天气记录', `<p>将删除 ${esc(day)} · ${esc(selectedCity.name)} 的手动天气记录。请先确认已备份；摄影师仅可删除本人记录。</p>`, async form => {
+          await api('weather-record/delete', 'POST', {date:day, city:selectedCity.adcode, confirm:day});
         }); return;
       }
       if (el.hasAttribute('data-weather-record')) { editRecord(el.dataset.weatherRecord, city && cache.get(city.adcode)?.data); return; }

@@ -503,8 +503,8 @@ function hoursEditor(m) {
 }
 function mediaEditor(m) { return gallery.editor(m); }
 function confirmEditor(title, description, action) {
-  openEditor(title, `<div class="banner error">${esc(description)}</div>${field('请输入“确认”继续', input('confirm', '', 'text', 'required pattern="确认" autocomplete="off"'))}`, async data => {
-    if (data.get('confirm') !== '确认') throw new Error('请输入“确认”');
+  openEditor(title, `<div class="banner error">${esc(description)}</div>`, async data => {
+
     await action();
   });
 }
@@ -555,7 +555,7 @@ document.addEventListener('click', async event => {
       if(ids.length<2){toast('这组人员已处理，请刷新列表');return;}
       const references=m=>({bookings:state.bookings.filter(b=>b.photographerId===m.id||b.makeupArtistId===m.id||(b.assistantIds||[]).includes(m.id)).length,customers:state.customers.filter(c=>c.ownerId===m.id).length,income:state.dailyIncome?.filter(r=>r.ownerId===m.id).length||0,account:m.hasAccount});
       const rows=ids.map(m=>{const r=references(m);return `<div class="banner info"><strong>${esc(label(m))}</strong><p>账号：${r.account?esc(m.account?.username || '已开通'):'未开通'} · ${m.active?'启用':'停用'} · 预约/任务：${r.bookings} · 客户：${r.customers} · 打野收入：${r.income}</p></div>`}).join('');
-      openEditor('核对并合并同名人员',`${rows}<p>请选择要保留的档案。保留档案的姓名、账号和 ID 继续使用；另一份档案的预约、客户、收入、合同和客片关联会转移到保留档案。两份都有登录账号，或排班不同、合并后出现冲突时，系统会拒绝合并。</p>${field('保留人员',select('targetId',ids[0]?.id,ids.map(m=>[m.id,label(m)])),true)}${field('并入上述人员的档案',select('sourceId',ids[1]?.id,ids.map(m=>[m.id,label(m)])),true)}${field('请输入“确认合并”',input('confirm','','text','required autocomplete="off"'),true)}<p class="hint">合并不可自动撤销，请先导出备份。被合并档案会保留为历史记录并停用。</p>`,async data=>{if(data.get('confirm')!=='确认合并')throw new Error('请输入“确认合并”');const target=data.get('targetId'),source=data.get('sourceId');if(!source||source===target)throw new Error('请选择两份不同的档案，核对保留与并入方向');await api('members/merge','POST',{action:'merge',sourceId:source,targetId:target});return ()=>toast('人员已合并，原档案已归入历史记录');});
+      openEditor('核对并合并同名人员',`${rows}<p>请选择要保留的档案。保留档案的姓名、账号和 ID 继续使用；另一份档案的预约、客户、收入、合同和客片关联会转移到保留档案。两份都有登录账号，或排班不同、合并后出现冲突时，系统会拒绝合并。</p>${field('保留人员',select('targetId',ids[0]?.id,ids.map(m=>[m.id,label(m)])),true)}${field('并入上述人员的档案',select('sourceId',ids[1]?.id,ids.map(m=>[m.id,label(m)])),true)}<p class="hint">合并不可自动撤销，请先导出备份。被合并档案会保留为历史记录并停用。</p>`,async data=>{const target=data.get('targetId'),source=data.get('sourceId');if(!source||source===target)throw new Error('请选择两份不同的档案，核对保留与并入方向');await api('members/merge','POST',{action:'merge',sourceId:source,targetId:target});return ()=>toast('人员已合并，原档案已归入历史记录');});
       return;
     }
 
@@ -574,8 +574,8 @@ document.addEventListener('click', async event => {
     if (el.hasAttribute('data-notification-cancel') && admin()) {
       const ids = [...document.querySelectorAll('[data-notification-select]:checked')].map(input => input.value);
       if (!ids.length) { toast('请先选择等待发送或失败的通知'); return; }
-      openEditor('取消所选通知', `<p>将取消选中的 ${ids.length} 条通知。业务数据保留，已发送或正在发送的消息无法撤回。</p>${field('输入“取消所选通知”确认',input('confirm','','text','required'),true)}`, async form => {
-        await api('notifications/cancel','POST',{ids,confirm:form.get('confirm')});
+      openEditor('取消所选通知', `<p>将取消选中的 ${ids.length} 条通知。业务数据保留，已发送或正在发送的消息无法撤回。</p>`, async form => {
+        await api('notifications/cancel','POST',{ids,confirm:'取消所选通知'});
       }); return;
     }
     if (el.hasAttribute('data-gallery-recovery-retry') && admin()) {

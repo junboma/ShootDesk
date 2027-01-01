@@ -29,5 +29,5 @@ export function staffSyncConfigHTML(c,{field,input,esc}){
  ${toggle('bitable','同步管理看板','直接通过 API 更新记录，不使用表格自动化流程额度；目标表格仅供管理人员访问。')}
  <div class="sync-card-fields form-grid">${field('多维表格 · app_token',input('baseToken',c.baseToken||'','text','maxlength="128"'),false,guide('baseToken'))}${field('数据表 · table_id',input('tableId',c.tableId||'','text','maxlength="128"'),false,guide('tableId'))}</div></section>
  <div class="sync-reference">${feishuUsageHTML()}${feishuSyncPermissionsHTML()}</div>
- <section class="sync-save-confirm">${field('输入“确认”保存',input('confirm','','text','required pattern="确认"'),true)}</section></div>`;
+ </div>`;
 }

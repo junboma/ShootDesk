@@ -46,6 +46,14 @@ func (a *App) applyWebChange(request webChange) (webChangeResult, error) {
 			a.saveWeatherSecret(user, tx, payload)
 			a.saveNotificationSecret(user, tx, payload, s(draft.Settings, "notificationProvider"))
 			saveFeishuAppConfig(user, tx, payload)
+			// First complete configuration starts collaboration automatically.
+			// An explicit stop remains authoritative on later saves/restarts.
+			if payload["feishuAppConfig"] != nil && draft.Settings["staffCollaborationEnabled"] == nil {
+				cfg := readFeishuAppConfig(tx)
+				if cfg.AppID != "" && cfg.AppSecret != "" && cfg.TenantKey != "" {
+					draft.Settings["staffCollaborationEnabled"] = true
+				}
+			}
 		}
 		if strings.HasPrefix(route, "/api/accounts/") {
 			accountID := strings.TrimPrefix(route, "/api/accounts/")

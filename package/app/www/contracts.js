@@ -290,7 +290,7 @@ export function createContracts({api,getState,openEditor,esc,toast,reload,money,
      if(el.dataset.contractPreview){acting=true;await exportContract(find('contracts',el.dataset.contractPreview));return;}
      if(el.dataset.contractHandwrite){handwrite(find('contracts',el.dataset.contractHandwrite));return;}
      if(el.dataset.contractSign){const r=find('contracts',el.dataset.contractSign);openEditor('人工登记已签署',`<p class="hint">仅记录线下或其他平台完成的签署，不在此生成签名。登记后合同正文锁定。</p><label class="field">签署日期、方式与凭证保存位置<textarea name="signatureNote" maxlength="1000" required></textarea></label>`,async data=>{await api('contracts/'+r.id,'PATCH',{...r,status:'signed',signatureNote:data.get('signatureNote')});});return;}
-     if(el.dataset.contractVoid){const r=find('contracts',el.dataset.contractVoid);openEditor('登记合同作废',`<p>请先与对方依法处理解除或替换事宜；系统登记不代替双方约定。</p><label class="field">输入“确认作废”<input name="confirm" required pattern="确认作废"></label>`,async data=>{if(data.get('confirm')!=='确认作废')throw Error('请输入确认作废');await api('contracts/'+r.id,'PATCH',{action:'void'});});}
+     if(el.dataset.contractVoid){const r=find('contracts',el.dataset.contractVoid);openEditor('登记合同作废',`<p>请先与对方依法处理解除或替换事宜；系统登记不代替双方约定。</p>`,async data=>{await api('contracts/'+r.id,'PATCH',{action:'void'});});}
    }catch(error){toast(error.message);}finally{acting=false;}
  });
  document.addEventListener('input',event=>{if(event.target.id!=='contract-search')return;query=event.target.value;const pos=event.target.selectionStart;render();const input=document.querySelector('#contract-search');input.focus();input.setSelectionRange(pos,pos);});

@@ -35,10 +35,10 @@ export function createStaff({api,getState,openEditor,field,input,select,textarea
   });
  }
  function configureSync(c={},after=()=>center()){
-   openEditor('飞书同步设置与调用保护',staffSyncConfigHTML(c,{field,input,esc}),async data=>{if(data.get('confirm')!=='确认')throw Error('请输入确认');await call({action:'sync-config',confirm:'确认',config:{tasks:data.has('tasks'),calendar:data.has('calendar'),bitable:data.has('bitable'),calendarId:data.get('calendarId')||'',baseToken:data.get('baseToken')||'',tableId:data.get('tableId')||'',monthlyBudget:Number(data.get('monthlyBudget')),pollMinutes:Number(data.get('pollMinutes'))}});return after;});
+   openEditor('飞书同步设置与调用保护',staffSyncConfigHTML(c,{field,input,esc}),async data=>{await call({action:'sync-config',confirm:'确认',config:{tasks:data.has('tasks'),calendar:data.has('calendar'),bitable:data.has('bitable'),calendarId:data.get('calendarId')||'',baseToken:data.get('baseToken')||'',tableId:data.get('tableId')||'',monthlyBudget:Number(data.get('monthlyBudget')),pollMinutes:Number(data.get('pollMinutes'))}});return after;});
  }
  function confirmation(title,description,payload,reason=false){
-  openEditor(title,`<div class="banner info">${description}</div>${reason?field('原因',textarea('reason','',500),true):''}${field('请输入“确认”',input('confirm','','text','required pattern="确认"'),true)}`,async data=>{if(data.get('confirm')!=='确认')throw Error('请输入“确认”');await call({...payload,reason:data.get('reason')||'',confirm:'确认'});return ()=>center();});
+  openEditor(title,`<div class="banner info">${description}</div>${reason?field('原因',textarea('reason','',500),true):''}`,async data=>{await call({...payload,reason:data.get('reason')||'',confirm:'确认'});return ()=>center();});
  }
  async function handle(button){
   const active=captureEditor();
@@ -52,11 +52,11 @@ export function createStaff({api,getState,openEditor,field,input,select,textarea
   if(action==='sync-check'){await call({action});toast('已安排核对当前可回读的关联任务，结果以刷新后的状态为准');return;}
   if(action==='sync-resume-quota'){confirmation('核对官方额度后恢复','只有飞书后台确认额度已恢复或已升级套餐后才继续；本地计数不能代表官方余额。',{action});return;}
   if(action==='sync-confirm-absent'){
-   openEditor('人工核实飞书未创建',`<p class="banner error">先在飞书核对：该预约人员确实没有对应资源。若已存在，请返回并关联资源ID；不要再次创建。</p>${field('输入“已核对未创建”',input('confirm','','text','required pattern="已核对未创建"'),true)}`,async data=>{if(data.get('confirm')!=='已核对未创建')throw Error('请先人工核对');await call({action,id,confirm:data.get('confirm')});return ()=>center();});return;
+   openEditor('人工核实飞书未创建',`<p class="banner error">先在飞书核对：该预约人员确实没有对应资源。若已存在，请返回并关联资源ID；不要再次创建。</p>`,async data=>{await call({action,id,confirm:'已核对未创建'});return ()=>center();});return;
   }
   if(action==='sync-retry'){
    const job=view.external.jobs.find(j=>j.id===id);if(!job)throw Error('联动记录已变化');
-   openEditor('核对联动资源',`<p>${esc(job.error||'请核对资源和应用权限后重试')}</p>${(job.status==='uncertain'||job.needsResourceCheck)?field('已在飞书核对的资源 ID',input('remoteId',job.remoteId||'','text','required maxlength="256"'),true,'创建结果未知时禁止盲目再次创建。只关联本应用创建、且与当前预约人员对应的资源。'):''}${field('输入“确认”',input('confirm','','text','required pattern="确认"'),true)}`,async data=>{if(data.get('confirm')!=='确认')throw Error('请输入确认');await call({action,id,remoteId:data.get('remoteId')||''});return ()=>center();});return;
+   openEditor('核对联动资源',`<p>${esc(job.error||'请核对资源和应用权限后重试')}</p>${(job.status==='uncertain'||job.needsResourceCheck)?field('已在飞书核对的资源 ID',input('remoteId',job.remoteId||'','text','required maxlength="256"'),true,'创建结果未知时禁止盲目再次创建。只关联本应用创建、且与当前预约人员对应的资源。'):''}`,async data=>{await call({action,id,remoteId:data.get('remoteId')||''});return ()=>center();});return;
   }
   if(action==='invite-code'){
    openEditor('邀请员工只用飞书',field('人员档案',select('memberId','',options(members().filter(m=>!(view.bindings||[]).some(b=>b.id===m.id)))),true),async data=>{const r=await call({action,memberId:data.get('memberId')});return ()=>openEditor('把专属邀请私下交给本人',`<p>员工无需登录系统，在十分钟内向同企业应用机器人发送以下完整消息。发送后回到协作中心核对身份并批准。</p>${field('发送给机器人',input('command','绑定 '+r.code,'text','readonly'),true)}`,null,'',true);});return;
@@ -84,7 +84,7 @@ export function createStaff({api,getState,openEditor,field,input,select,textarea
   if(!b)throw Error('预约已变化，请刷新协作中心');
   if(action==='work-complete'){openEditor('回填本人岗位',summary(b)+field('完成说明／异常备注',textarea('notes','',1000),true),async data=>{await call({action,id,round:b.staffRound,notes:data.get('notes')||''});return ()=>center();});return;}
 
-  if(action==='activate'){openEditor('为历史预约启用协作',`<p>${summary(b)}</p><p class="banner info">此操作重新发起人员确认。普通拒单会自动寻找替补，无人可替补则取消；客户指定人员拒单直接取消。不自动退款。</p>${field('负责人',select('responsibleId',getState().user.memberId,options(managers())),true)}${field('输入“确认”',input('confirm','','text','required pattern="确认"'),true)}`,async data=>{if(data.get('confirm')!=='确认')throw Error('请输入确认');await call({action,id,version:b.updatedAt,responsibleId:data.get('responsibleId')});return ()=>center();});return;}
+  if(action==='activate'){openEditor('为历史预约启用协作',`<p>${summary(b)}</p><p class="banner info">此操作重新发起人员确认。普通拒单会自动寻找替补，无人可替补则取消；客户指定人员拒单直接取消。不自动退款。</p>${field('负责人',select('responsibleId',getState().user.memberId,options(managers())),true)}`,async data=>{await call({action,id,version:b.updatedAt,responsibleId:data.get('responsibleId')});return ()=>center();});return;}
   if(action==='responsible'){openEditor('更换协作负责人',field('负责人',select('responsibleId',b.responsibleId||'',options(managers())),true),async data=>{await call({action,id,version:b.updatedAt,responsibleId:data.get('responsibleId')});return ()=>center();});return;}
   if(action==='specified'){
    const ids=[b.photographerId,b.makeupArtistId,...(b.assistantIds||[])].filter((v,i,a)=>v&&a.indexOf(v)===i);

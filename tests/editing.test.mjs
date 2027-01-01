@@ -35,7 +35,7 @@ test('真正同字段冲突仍走交互确认，敏感操作仍拒绝自动重�
  const previous=globalThis.document;globalThis.document={querySelector(){throw Error('需要交互确认');}};
  t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;});
  await assert.rejects(resolveConflict({route:'customers/c',method:'PATCH',payload:{name:'客户',notes:'我的'},baseline:{customers:[{id:'c',name:'客户',notes:'旧'}]},latest:{customers:[{id:'c',name:'客户',notes:'别人'}]}},String),/需要交互确认/);
- await assert.rejects(resolveConflict({route:'bookings/b',method:'PATCH',payload:{quickReceipt:{mode:'paid'}},baseline:{},latest:{}},String),/需要重新核对/);
+ await assert.rejects(resolveConflict({route:'bookings/b',method:'PATCH',payload:{quickReceipt:{mode:'paid'}},baseline:{},latest:{}},String),/尚未保存/);
 });
 
 test('保留自己的备注，同时沿用他人更新的时间和地点', () => {

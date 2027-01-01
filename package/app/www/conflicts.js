@@ -100,7 +100,7 @@ function otherUpdates(baseline, latest, esc) {
 
 export async function resolveConflict(request, esc) {
   const plan = planWrite(request);
-  if (!plan) throw new Error('团队数据已更新，此操作需要重新核对。当前表单仍保留，请关闭后重新打开再操作。');
+  if (!plan) throw new Error('尚未保存：其他操作更新了相关数据。填写内容已保留，请关闭窗口后重新打开，核对最新设置再保存。');
   // Retry with the latest global revision when no field needs a decision.
   // The server still validates record versions, permissions and all amounts.
   if (!plan.changes.some(change => change.overlap)) return structuredClone(plan.payload);
