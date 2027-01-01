@@ -231,7 +231,7 @@ func TestStaffRescheduleConflictCancelAndQuery(t *testing.T) {
 	if jsonText(find(f.snapshot().Bookings, s(b, "id"))) != old {
 		t.Fatal("failed reschedule changed original")
 	}
-	f.status(f.req("alice", "staff", "POST", M{"action": "cancel", "id": b["id"], "version": b["updatedAt"], "reason": "越权", "confirm": "确认"}, nil), 403)
+	f.status(f.req("bob", "staff", "POST", M{"action": "cancel", "id": b["id"], "version": b["updatedAt"], "reason": "越权", "confirm": "确认"}, nil), 403)
 	f.status(f.req("reception", "staff", "POST", M{"action": "cancel", "id": b["id"], "version": b["updatedAt"], "reason": "客户改天再约", "confirm": "确认"}, nil), 200)
 	if s(find(f.snapshot().Bookings, s(b, "id")), "status") != "cancelled" {
 		t.Fatal("cancel did not release appointment")

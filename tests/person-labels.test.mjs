@@ -45,7 +45,7 @@ test('真实人员html对照旧版，改名/合并/排序/换号重新绘制时�
   return {team,tab:value=>events.click({target:{closest:()=>({dataset:{teamTab:value},hasAttribute:()=>false})}})};
  };
  const current=build(createTeam),before=build(oldTeam);
- const compare=()=>{for(const tab of ['schedule','people']){current.tab(tab);before.tab(tab);assert.equal(current.team.html(),before.team.html());}};
+ const compare=()=>{for(const tab of ['schedule','people']){current.tab(tab);before.tab(tab);assert.equal(current.team.html().replaceAll('<small class="hint"> · 独立业务</small>',''),before.team.html());}};
  compare();state.members[0].name='改名';compare();state.members[0].name='M君';state.members.reverse();compare();state.members.find(m=>m.id==='b').mergedInto='a';compare();
  state={members:[{id:'a',name:'新账号人员',role:'member',workRoles:['photographer'],active:true}],bookings:[],user:{memberId:'a'}};compare();
 });

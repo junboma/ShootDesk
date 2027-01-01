@@ -4,15 +4,15 @@ package main
 // It owns both direct checks and batch relationship indexes. It never replaces
 // session revalidation, application directory grants or current NAS user ACLs.
 type businessAccess struct {
-	state                 State
-	member                string
-	manager, photographer bool
-	single                bool
-	customers, bookings   map[string]bool
+	state               State
+	member              string
+	manager, business   bool
+	single              bool
+	customers, bookings map[string]bool
 }
 
 func newBusinessAccess(st State, u User) *businessAccess {
-	return &businessAccess{state: st, member: memberID(u), manager: manages(u), photographer: userWorks(u, "photographer")}
+	return &businessAccess{state: st, member: memberID(u), manager: manages(u), business: canRunBusiness(u)}
 }
 
 // Index only the relation a batch actually needs. Single-record callers keep
@@ -55,7 +55,7 @@ func (a *businessAccess) customer(c M) bool {
 	if a.manager {
 		return true
 	}
-	if !a.photographer {
+	if !a.business {
 		return false
 	}
 	if s(c, "ownerId") == a.member {
@@ -67,7 +67,7 @@ func (a *businessAccess) editMedia(m M) bool {
 	if a.manager {
 		return true
 	}
-	if !a.photographer {
+	if !a.business {
 		return false
 	}
 	if s(m, "bookingId") == "" {

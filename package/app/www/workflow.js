@@ -1,4 +1,4 @@
-import {canShoot,roleLabel} from './people.js';
+import {canRunBusiness,roleLabel} from './people.js';
 import { paymentMethodCards } from './payment-methods.js';
 import { deliveryNames, bookingMoney, bookingDeadlines } from './booking-view.js';
 
@@ -24,7 +24,7 @@ export function readQuickReceipt(data){
 }
 
 export function bookingLifecycle(status,delivery='untracked',isNew=false){
- const labels={pending:'待人员确认',confirmed:'待拍摄',completed:'已拍摄',cancelled:'已取消'};
+ const labels={pending:'待人员确认',confirmed:'待拍摄',completed:'已完成',cancelled:'已取消'};
  const next={untracked:['selecting','开始选片'],selecting:['retouching','进入后期制作'],retouching:['ready','制作完成，待交付'],ready:['delivered','确认已交付']};
  return {label:isNew?(status==='completed'?'补录历史拍摄':'新建预约'):labels[status] || '待确认',showDelivery:status!=='cancelled' && (status==='completed' || delivery!=='untracked'),next:status==='cancelled'?null:next[delivery] || null};
 }
@@ -45,14 +45,14 @@ export function setupBookingLifecycle(root,{booking=null}={}){
   const flow=bookingLifecycle(status.value,delivery?.value || 'untracked',isNew);statusHost.replaceChildren();
   if(isNew){
    const choices=document.createElement('div');choices.className='booking-choice-row';choices.setAttribute('role','group');choices.setAttribute('aria-label','预约方式');
-   for(const [value,label]of [['pending','正常预约'],['completed','补录已拍摄']]){const button=action(label,()=>change(status,value));button.className='booking-choice';const selected=status.value===value;button.classList.toggle('active',selected);button.setAttribute('aria-pressed',String(selected));choices.append(button);}statusHost.append(choices);
+   for(const [value,label]of [['pending','正常预约'],['completed','补录已完成']]){const button=action(label,()=>change(status,value));button.className='booking-choice';const selected=status.value===value;button.classList.toggle('active',selected);button.setAttribute('aria-pressed',String(selected));choices.append(button);}statusHost.append(choices);
   }else{
    const badge=document.createElement('strong');badge.className='booking-current-state';badge.textContent=flow.label;statusHost.append(badge);
    if(status.value==='confirmed')statusHost.append(action('拍摄完成，安排交付',()=>change(status,'completed'),true));
    const advanced=document.createElement('details');advanced.className='booking-status-correction';
    const summary=document.createElement('summary');summary.textContent=status.value==='cancelled'?'恢复预约':'取消 / 状态更正';advanced.append(summary);
    const choices=document.createElement('div');choices.className='booking-choice-row';
-   for(const [value,label]of [['pending','恢复正常预约'],['completed','改为已拍摄'],['cancelled','取消预约']]){if(value!==status.value)choices.append(action(label,()=>change(status,value)));}advanced.append(choices);statusHost.append(advanced);
+   for(const [value,label]of [['pending','恢复正常预约'],['completed','改为已完成'],['cancelled','取消预约']]){if(value!==status.value)choices.append(action(label,()=>change(status,value)));}advanced.append(choices);statusHost.append(advanced);
   }
   const note=document.createElement('small');note.className='hint';note.textContent=isNew && status.value!=='completed'?'本人创建通常自动确认；涉及其他人员时等待本人接单。拍完后再安排交付。':status.value==='pending'?'等待相关人员本人确认后进入待拍摄；不能代替他人确认。':status.value==='cancelled'?'取消不会自动退款，已有费用和收款记录保留。':'状态按实际情况调整，保存后生效。';statusHost.append(note);
   if(!delivery)return;
@@ -98,7 +98,7 @@ export const taskNames = { due: '待收款', delivery: '待交付', untracked: '
 export function workspaceTasks(state) {
   const tasks = { due: [], delivery: [], untracked: [], confirm: [], deadlines: [], dueCents: 0 };
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
-  const financial = canShoot(state.user);
+  const financial = canRunBusiness(state.user);
   const net = new Map();
   for (const p of state.payments || []) net.set(p.bookingId, (net.get(p.bookingId) || 0) + (p.type === 'receipt' ? p.amountCents : -p.amountCents));
   for (const b of state.bookings || []) {
@@ -122,15 +122,15 @@ export function continuationOptions(data) {
 }
 
 export function workspaceHTML({ state, esc, roleNames, canSchedule, icons, money = n => '¥' + (n / 100).toFixed(2) }) {
-  const staff = !canShoot(state.user), tasks = workspaceTasks(state);
+  const staff = !canRunBusiness(state.user), tasks = workspaceTasks(state);
   const card = (key, hint) => `<button type="button" class="work-task" data-work-task="${key}"><span>${taskNames[key]}<span aria-hidden="true">›</span></span><strong>${tasks[key].length}<small>项</small></strong><small>${hint}</small></button>`;
   const groups = [
     ['团队', [['team', '人员与排班', '团队成员与可约时间']]],
-    ['经营', [...(canSchedule ? [['revenue', '营业统计', '拍摄项目、打野收入与实际收退款']] : []), ...(!staff ? [['packages', '套餐与报价', '套餐价目与分享']] : []), ...(canSchedule ? [['contracts','电子合同','选择档期填合同，模板与导出版本']] : [])]],
+    ['经营', [...(canSchedule ? [['revenue', '营业统计', '预约项目、零散收入与实际收退款']] : []), ...(!staff ? [['packages', '套餐与报价', '套餐价目与分享']] : []), ...(canSchedule ? [['contracts','电子合同','选择档期填合同，模板与导出版本']] : [])]],
     ['设置', [['settings', '设置与备份', '工作室配置与数据备份']]]
   ].filter(([,entries])=>entries.length);
   const accountHTML=`<section class="work-account"><h3 class="phone-workspace-label">我的账号</h3><div class="phone-workspace-menu"><button type="button" data-action="account-self"><span><strong>修改密码</strong><small>管理当前账号的登录密码</small></span><span aria-hidden="true">›</span></button><button type="button" class="phone-logout" data-action="logout"><span><strong>退出登录</strong></span><span aria-hidden="true">›</span></button></div></section>`;
-  return `<div class="workbench"><section class="phone-identity"><span class="avatar">${esc(state.user.name.slice(0, 1))}</span><div><h2>${esc(state.user.name)}</h2><p>${esc(roleLabel(state.user))} · 拍摄档期</p></div></section><section aria-label="工作待办"><div class="work-section-title"><h2>工作待办</h2><small>全部日期 · 按当前权限</small></div><div class="work-task-grid">${canSchedule ? card('due', '剩余 ' + money(tasks.dueCents) + ' · 含未来预约') + card('delivery', '待选片 / 待精修 / 待交付') + card('deadlines','即将到期 / 已逾期') : ''}${card('confirm', '需要本人确认的拍摄安排')}</div>${canSchedule && tasks.untracked.length ? `<button type="button" class="work-untracked" data-work-task="untracked">已拍摄但未记录交付阶段 <strong>${tasks.untracked.length} 项 ›</strong></button>` : ''}${canSchedule ? '<p class="hint">待收款按约定金额减累计净收款计算，不代表逾期；已取消、未报价与互勉预约不计入。</p>' : ''}</section><div class="work-section-title"><h2>常用工具</h2></div><label class="work-tool-search"><span>搜索工具</span><input type="search" id="work-tool-search" placeholder="统计、报价、合同…" autocomplete="off"></label><div class="work-tools">${groups.map(([label, entries]) => `<section data-tool-group><h3 class="phone-workspace-label">${label}</h3><div class="phone-workspace-menu">${entries.map(([page, title, hint]) => `<button type="button" data-tool-card data-nav="${page}"><span class="phone-menu-icon">${icons[page] || ''}</span><span><strong>${title}</strong><small>${hint}</small></span><span aria-hidden="true">›</span></button>`).join('')}</div>${label==='设置'?accountHTML:''}</section>`).join('')}</div><p id="work-tool-empty" class="hint" role="status" hidden>没有匹配的工具，试试其他关键词。</p></div>`;
+  return `<div class="workbench"><section class="phone-identity"><span class="avatar">${esc(state.user.name.slice(0, 1))}</span><div><h2>${esc(state.user.name)}</h2><p>${esc(roleLabel(state.user))} · 拍摄档期</p></div></section><section aria-label="工作待办"><div class="work-section-title"><h2>工作待办</h2><small>全部日期 · 按当前权限</small></div><div class="work-task-grid">${canSchedule ? card('due', '剩余 ' + money(tasks.dueCents) + ' · 含未来预约') + card('delivery', '待选片 / 待精修 / 待交付') + card('deadlines','即将到期 / 已逾期') : ''}${card('confirm', '需要本人确认的拍摄安排')}</div>${canSchedule && tasks.untracked.length ? `<button type="button" class="work-untracked" data-work-task="untracked">已完成但未记录交付阶段 <strong>${tasks.untracked.length} 项 ›</strong></button>` : ''}${canSchedule ? '<p class="hint">待收款按约定金额减累计净收款计算，不代表逾期；已取消、未报价与互勉预约不计入。</p>' : ''}</section><div class="work-section-title"><h2>常用工具</h2></div><label class="work-tool-search"><span>搜索工具</span><input type="search" id="work-tool-search" placeholder="统计、报价、合同…" autocomplete="off"></label><div class="work-tools">${groups.map(([label, entries]) => `<section data-tool-group><h3 class="phone-workspace-label">${label}</h3><div class="phone-workspace-menu">${entries.map(([page, title, hint]) => `<button type="button" data-tool-card data-nav="${page}"><span class="phone-menu-icon">${icons[page] || ''}</span><span><strong>${title}</strong><small>${hint}</small></span><span aria-hidden="true">›</span></button>`).join('')}</div>${label==='设置'?accountHTML:''}</section>`).join('')}</div><p id="work-tool-empty" class="hint" role="status" hidden>没有匹配的工具，试试其他关键词。</p></div>`;
 }
 
 export function taskListHTML(state, key, query, { esc, name, customer, money, manager }) {
@@ -147,7 +147,7 @@ export function setupQuickBooking(dialog, compact) {
  const nodes=panes.filter(p=>p.dataset.bookingPane!=='payments').flatMap(p=>[...p.children]);
  const payment=panes.find(p=>p.dataset.bookingPane==='payments');
  const container=document.createElement('div');container.className='booking-card-sections';
- const definitions=[['delivery','预约进度','按流程操作 · 保存后生效',false],['arrange','拍摄安排','主题、时间、摄影师与地点',false],['customer','客户与报价','关联客户 · 金额为报价，不代表收款',false],['tags','拍摄标签','单选分类 · 统一颜色',false],['crew','协作人员','化妆师与助理，按需选择',true],['cost','其他成本','本单支出，与客户报价分开',true],['deadlines','日期与提醒','交付与收款截止日期',true],['notes','备注与沟通','内部备注、协作说明',true]];
+ const definitions=[['delivery','预约进度','按流程操作 · 保存后生效',false],['arrange','拍摄安排','主题、时间、主导人员与地点',false],['customer','客户与报价','关联客户 · 金额为报价，不代表收款',false],['tags','拍摄标签','单选分类 · 统一颜色',false],['crew','协作人员','化妆师与助理，按需选择',true],['cost','其他成本','本单支出，与客户报价分开',true],['deadlines','日期与提醒','交付与收款截止日期',true],['notes','备注与沟通','内部备注、协作说明',true]];
  const grids={};
  for(const [key,title,hint,optional]of definitions){
   const section=document.createElement(optional?'details':'section');section.className='booking-form-card';section.dataset.bookingBlock=key;

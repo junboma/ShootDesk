@@ -241,7 +241,7 @@ func (a *App) weatherEndpoint(w http.ResponseWriter, r *http.Request, route stri
 }
 
 func deleteWeatherRecord(st *State, u User, b M) {
-	if !manages(u) && !userWorks(u, "photographer") {
+	if !manages(u) && !canRunBusiness(u) {
 		fail(403, "当前角色不能整理天气记录")
 	}
 	day := dateInput(b["date"])
@@ -279,7 +279,7 @@ func weatherRecordInput(raw any) M {
 }
 
 func saveWeatherRecord(st *State, u User, b M) {
-	if !manages(u) && !userWorks(u, "photographer") {
+	if !manages(u) && !canRunBusiness(u) {
 		fail(403, "当前角色不能记录天气")
 	}
 	record := weatherRecordInput(b)

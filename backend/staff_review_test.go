@@ -175,7 +175,7 @@ func TestStaffReviewRestartIsExplicitAndResendDoesNotResetAcceptedTasks(t *testi
 	if s(confirmationState(current), f.ids["alice"]) != at || s(current, "staffRound") != round {
 		t.Fatal("resend reopened accepted task")
 	}
-	f.status(f.req("alice", "staff", "POST", M{"action": "restart-confirmation", "id": b["id"], "version": current["updatedAt"], "confirm": "确认"}, nil), 403)
+	f.status(f.req("bob", "staff", "POST", M{"action": "restart-confirmation", "id": b["id"], "version": current["updatedAt"], "confirm": "确认"}, nil), 403)
 	f.status(f.req("reception", "staff", "POST", M{"action": "restart-confirmation", "id": b["id"], "version": current["updatedAt"], "confirm": "确认"}, nil), 200)
 	current = find(f.snapshot().Bookings, s(b, "id"))
 	if s(current, "staffRound") == round || s(current, "status") != "pending" || s(confirmationState(current), f.ids["alice"]) != "" {

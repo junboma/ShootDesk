@@ -1,16 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {workRoles,worksAs,canManage,canShoot,duplicatePeople,personLabel,roleLabel,nameKey} from '../package/app/www/people.js';
+import {workRoles,worksAs,canManage,canRunBusiness,duplicatePeople,personLabel,roleLabel,nameKey} from '../package/app/www/people.js';
 import {createTeam} from '../package/app/www/team.js';
 import {planWrite} from '../package/app/www/conflicts.js';
 
+test('独立业务权限与职业无关，显式撤销不因摄影身份重新获得权限',()=>{
+ for(const workRoles of [[],['makeup'],['assistant'],['videographer'],['other']]){
+  assert.equal(canRunBusiness({role:'member',businessAccess:true,workRoles}),true);
+  assert.equal(canRunBusiness({role:'member',businessAccess:false,workRoles}),false);
+ }
+ assert.equal(canRunBusiness({role:'member',businessAccess:false,workRoles:['photographer']}),false);
+ assert.equal(canManage({role:'member',businessAccess:true,workRoles:['makeup']}),false);
+});
+
 test('工作身份仅使用明确岗位列表，不从旧单角色推导权限',()=>{
  const person={role:'member',workRoles:['photographer','makeup','assistant']};
- assert.equal(canManage(person),false);assert.equal(canShoot(person),true);
+ assert.equal(canManage(person),false);assert.equal(canRunBusiness(person),true);
  assert.equal(worksAs(person,'makeup'),true);assert.equal(worksAs(person,'admin'),false);
  assert.deepEqual(workRoles({role:'photographer'}),[]);
  assert.deepEqual(workRoles({role:'photographer',workRoles:[]}),[]);
- assert.equal(canShoot({role:'member',workRoles:['makeup']}),false);
+ assert.equal(canRunBusiness({role:'member',workRoles:['makeup']}),false);
  assert.equal(roleLabel({role:'admin',workRoles:['photographer','makeup']}),'管理员 · 摄影师 · 化妆师');
 });
 
@@ -41,7 +50,7 @@ test('管理权限与工作身份在多人编辑时作为整体核对',()=>{
  const latest={...before,role:'coordinator'};
  const plan=planWrite({route:'members/a',method:'PATCH',baseline:{members:[before]},latest:{members:[latest]},payload:{role:'member',workRoles:['photographer','makeup']}});
  assert.equal(plan.changes.length,1);assert.equal(plan.changes[0].overlap,true);
- assert.deepEqual(plan.changes[0].keys,['role','workRoles']);
+ assert.deepEqual(plan.changes[0].keys,['role','workRoles','businessAccess']);
 });
 
 test('人员页提示历史重名，多身份人员在排班中只出现一次',()=>{

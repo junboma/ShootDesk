@@ -11,7 +11,7 @@ test('点击日历收入先打开只读详情，展示原记录及明确的追�
  let args,writes=0;const esc=text=>String(text).replaceAll('<','&lt;');
  createDailyIncome({getState:()=>({user:{role:'member',workRoles:['photographer'],memberId:'p'},dailyIncome:[row]}),today:()=>'2026-12-28',openEditor:(...values)=>{args=values;},api:()=>{writes++;},esc,money:n=>'¥'+(n/100).toFixed(2),name:()=> '摄影师'});
  handlers.click({target:{closest:()=>({dataset:{incomeView:'saved'}})}});
- assert.equal(args[0],'摄影打野 · 收入详情');assert.equal(args[2],null);assert.equal(args[4],true);
+ assert.equal(args[0],'零散收入 · 收入详情');assert.equal(args[2],null);assert.equal(args[4],true);
  assert.ok(args[1].includes('¥120.00'));assert.ok(args[1].includes('&lt;海边>'));assert.ok(args[1].includes('data-income-add="saved"'));assert.ok(args[1].includes('data-income-adjust="saved"'));assert.ok(!args[1].includes('<input'));assert.equal(writes,0);
 });
 
@@ -57,7 +57,7 @@ test('按地点排名只计最终金额，保留日结与已知单数，日均�
  const html=incomeLocationStatsHTML([...rows,{...rows[0],location:'<img src=x>'}],{esc,money});assert.ok(html.includes('未填地点'));assert.ok(html.includes('地点收入排行'));assert.ok(!html.includes('<img src=x>'));assert.ok(html.includes('日均 ¥150.00'));
 });
 
-test('新建入口随页面变化，打野不依赖排班，协作人员不能记账',()=>{
+test('新建入口随页面变化，零散不依赖排班，协作人员不能记账',()=>{
  assert.deepEqual(createOptions('schedule').map(row=>row[0]),['booking','income','block']);
  assert.deepEqual(createOptions('schedule',{canBook:false}).map(row=>row[0]),['income']);
  assert.deepEqual(createOptions('customers').map(row=>row[0]),['customer']);
@@ -68,7 +68,7 @@ test('新建入口随页面变化，打野不依赖排班，协作人员不能�
  assert.deepEqual(createOptions('settings'),[]);
 });
 
-test('打野金额保留到分，微信支付宝与预约未记录渠道各自显示',()=>{
+test('零散金额保留到分，微信支付宝与预约未记录渠道各自显示',()=>{
  assert.equal(incomeCents('12.35'),1235);assert.equal(incomeCents('',true),0);
  for(const value of ['-1','1.001','1e3','1000000.01',''])assert.throws(()=>incomeCents(value));
  assert.equal(paymentMethodName('wechat'),'微信');assert.equal(paymentMethodName('alipay'),'支付宝');assert.equal(paymentMethodName(), '未记录');

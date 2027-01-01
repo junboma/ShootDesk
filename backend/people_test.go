@@ -83,9 +83,9 @@ func TestWorkIdentitiesSchedulingAndNoManagementEscalation(t *testing.T) {
 	}
 	f.status(f.req("alice", "revenue?from=2026-12-01&to=2026-12-31", "GET", nil, nil), 200)
 	saved := find(f.snapshot().Members, f.ids["alice"])
-	f.status(f.req("admin", "members/"+f.ids["alice"], "PATCH", merge(saved, M{"workRoles": []any{"photographer", "assistant"}}), nil), 409)
+	f.status(f.req("admin", "members/"+f.ids["alice"], "PATCH", merge(saved, M{"workRoles": []any{"photographer", "assistant"}}), nil), 200)
 	restored := validateBackup(obj(clone[any](f.snapshot())))
-	if !memberWorks(find(restored.Members, f.ids["alice"]), "makeup") {
+	if !memberWorks(find(restored.Members, f.ids["alice"]), "assistant") {
 		t.Fatal("backup lost work identity")
 	}
 }
@@ -148,12 +148,12 @@ func TestOnePersonMultipleSlotsWithinSameBookingRemainOneIdentity(t *testing.T) 
 	eq(t, count, 1)
 }
 
-func TestNoWorkIdentityDoesNotInheritLegacyPhotographerRights(t *testing.T) {
+func TestWorkIdentityChangesPreserveExplicitBusinessPermission(t *testing.T) {
 	f := newFixture(t)
 	alice := find(f.snapshot().Members, f.ids["alice"])
 	f.status(f.req("admin", "members/"+f.ids["alice"], "PATCH", merge(alice, M{"workRoles": []any{}}), nil), 200)
-	f.status(f.req("alice", "bookings", "POST", f.booking("alice", nil), nil), 403)
-	f.status(f.req("alice", "revenue", "GET", nil, nil), 403)
+	f.status(f.req("alice", "bookings", "POST", f.booking("alice", nil), nil), 200)
+	f.status(f.req("alice", "revenue", "GET", nil, nil), 200)
 }
 
 func TestRestoreCannotIntroduceNewDuplicateDisplayNames(t *testing.T) {

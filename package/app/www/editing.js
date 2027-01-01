@@ -6,7 +6,7 @@ export const editableFields = {
   bookings: ['title', 'photographerId', 'customerId', 'start', 'end', 'kind', 'status', 'deliveryStatus', 'deadlines', 'preparation', 'checklist', 'makeupArtistId', 'assistantIds', 'category', 'serviceTypes', 'location', 'locationPoint', 'notes', 'crewNotes', 'pricing', 'costs'],
   customers: ['name', 'wechat', 'phone', 'source', 'tags', 'labelColors', 'shootingPreferences', 'visualStyles', 'shootingRestrictions', 'serviceTags', 'deliveryRequirements', 'notes', 'avatar', 'referenceImages'],
   packages: ['name', 'billing', 'priceCents', 'includedPhotos', 'originalPhotos', 'extraPhotoPriceCents', 'durationMinutes', 'published', 'description', 'serviceNotes', 'notices', 'cover', 'feishuUrl'],
-  members: ['name', 'username', 'role', 'workRoles', 'active', 'color', 'availability'],
+  members: ['name', 'username', 'role', 'workRoles', 'businessAccess', 'active', 'color', 'availability'],
   media: ['title', 'path', 'url', 'category', 'tags', 'purpose', 'bookingId', 'photographerId', 'customerId', 'makeupArtistId', 'assistantIds', 'location', 'locationPoint', 'shotAt', 'notes', 'files', 'kind'],
   settings: ['galleryRoot', 'amapKey', 'amapCity', 'notificationEnabled', 'notificationProvider']
 };
@@ -24,7 +24,7 @@ export function mergeChanges(before, latest, draft, keys) {
   const remaining = new Set(keys), units = [];
   // Address/coordinates and start/end describe one decision. Choosing their
   // halves independently could produce navigation to an unrelated location.
-  for (const bundle of [['location', 'locationPoint'], ['start', 'end'], ['notificationProvider', 'notificationEnabled'], ['role','workRoles']]) {
+  for (const bundle of [['location', 'locationPoint'], ['start', 'end'], ['notificationProvider', 'notificationEnabled'], ['role','workRoles','businessAccess']]) {
     if (bundle.every(key => remaining.has(key))) { units.push(bundle); bundle.forEach(key => remaining.delete(key)); }
   }
   units.push(...[...remaining].map(key => [key]));

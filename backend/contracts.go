@@ -14,7 +14,7 @@ var contractToken = regexp.MustCompile(`\{\{([^{}]{1,64})\}\}`)
 const maxContractText = 500000
 
 func contractAccess(u User, r M) bool {
-	return manages(u) || (userWorks(u, "photographer") && s(r, "ownerId") == memberID(u))
+	return manages(u) || (canRunBusiness(u) && s(r, "ownerId") == memberID(u))
 }
 
 func contractInput(b M) M {
@@ -146,7 +146,7 @@ func contractChecks(r M) []any {
 }
 
 func contractMutation(st *State, u User, group, id, method string, b M) string {
-	if !manages(u) && !userWorks(u, "photographer") {
+	if !manages(u) && !canRunBusiness(u) {
 		fail(403, "当前角色无合同权限")
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)

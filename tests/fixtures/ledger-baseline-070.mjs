@@ -1,5 +1,5 @@
 // Frozen 0.2.70 financial oracle from the signed package; regression only.
-import {canManage,canShoot} from '../../package/app/www/people.js';
+import {canManage,canRunBusiness as canShoot} from '../../package/app/www/people.js';
 import { revenuePeriodRange, revenuePeriodHTML } from '../../package/app/www/mobile.js';
 import { paymentMethodName } from '../../package/app/www/daily-income.js';
 

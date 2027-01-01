@@ -5,7 +5,7 @@ import (
 	"unicode"
 )
 
-var workRoleOrder = []string{"photographer", "makeup", "assistant"}
+var workRoleOrder = []string{"photographer", "makeup", "assistant", "videographer", "other"}
 
 // Access privileges remain in role. Work identities only describe which tasks
 // a person can undertake, never grant administrator/coordinator privileges.
@@ -37,10 +37,28 @@ func userWorks(u User, role string) bool {
 	}
 	return false
 }
-func canOperateBookings(u User) bool { return manages(u) || userWorks(u, "photographer") }
-func memberFinancial(m M) bool {
-	return s(m, "role") == "admin" || s(m, "role") == "coordinator" || memberWorks(m, "photographer")
+
+// Work identity describes a job. Business authority is explicit and scoped by owns().
+// Missing flags retain existing photography accounts' effective access.
+func canRunBusiness(u User) bool {
+	if manages(u) {
+		return true
+	}
+	if u.BusinessAccess != nil {
+		return *u.BusinessAccess
+	}
+	return userWorks(u, "photographer")
 }
+func memberCanRunBusiness(m M) bool {
+	if s(m, "role") == "admin" || s(m, "role") == "coordinator" {
+		return true
+	}
+	if flag, ok := m["businessAccess"].(bool); ok {
+		return flag
+	}
+	return memberWorks(m, "photographer")
+}
+func memberBusinessPermission(m M) *bool { flag := memberCanRunBusiness(m); return &flag }
 func personName(raw any) string {
 	name := txt(raw, 40, true)
 	for _, r := range name {
@@ -83,27 +101,6 @@ func validateMemberNames(before, after []M) {
 		for _, m := range group {
 			if !old[key][s(m, "id")] {
 				fail(409, "人员姓名已存在，请使用唯一姓名或可区分的昵称；已有同名人员需由管理员核对处理")
-			}
-		}
-	}
-}
-
-func validateMemberWorkChange(st State, id string, after M) {
-	for _, b := range st.Bookings {
-		if s(b, "photographerId") == id && !memberWorks(after, "photographer") {
-			fail(409, "此人员有关联摄影预约，请保留摄影师身份")
-		}
-		if s(b, "makeupArtistId") == id && !memberWorks(after, "makeup") {
-			fail(409, "此人员有关联化妆任务，请保留化妆师身份")
-		}
-		if contains(b["assistantIds"], id) && !memberWorks(after, "assistant") {
-			fail(409, "此人员有关联助理任务，请保留助理身份")
-		}
-	}
-	if !memberFinancial(after) {
-		for _, row := range st.DailyIncome {
-			if s(row, "ownerId") == id {
-				fail(409, "此成员有打野收入，请保留经营权限或摄影师身份；离职可停用")
 			}
 		}
 	}

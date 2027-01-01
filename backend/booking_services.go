@@ -24,7 +24,7 @@ func bookingServiceCatalog(st State) M {
 
 func bookingServiceMutation(st *State, u User, b M) {
 	action := one(b["action"], "create", "update", "merge", "delete")
-	if !manages(u) && !(userWorks(u, "photographer") && action == "create") {
+	if !manages(u) && !(canRunBusiness(u) && action == "create") {
 		fail(403, "服务类型统一管理仅管理员和统筹可用")
 	}
 	name := txt(b["name"], 40, true)

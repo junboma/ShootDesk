@@ -20,7 +20,7 @@ func shootTagCatalog(st State) M {
 }
 
 func shootTagMutation(st *State, u User, b M) {
-	if !manages(u) && !(userWorks(u, "photographer") && s(b, "action") == "create") {
+	if !manages(u) && !(canRunBusiness(u) && s(b, "action") == "create") {
 		fail(403, "拍摄标签统一管理仅管理员和统筹可用")
 	}
 	action := one(b["action"], "create", "update", "merge", "delete")

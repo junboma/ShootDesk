@@ -1,10 +1,10 @@
 import { editableFields, mergeChanges, sameValue } from './editing.js';
 import { deliveryNames } from './booking-view.js';
-import {workRoleNames,roleLabel} from './people.js';
+import {workRoleNames,roleLabel,canRunBusiness} from './people.js';
 
-const labels = { workRoles:'工作身份', body:'合同正文',fields:'合同填写字段',totalCents:'合同总价',pricingKnown:'是否已确认总价',advanceCents:'约定预付款 / 定金',advanceType:'款项性质',promotion:'作品展示授权',signatureNote:'签署记录',
+const labels = { businessAccess:'独立业务权限', workRoles:'工作身份', body:'合同正文',fields:'合同填写字段',totalCents:'合同总价',pricingKnown:'是否已确认总价',advanceCents:'约定预付款 / 定金',advanceType:'款项性质',promotion:'作品展示授权',signatureNote:'签署记录',
   notificationProvider: '通知服务商与启用状态', notificationEnabled: '启用通知', deadlines:'交付与收款提醒', deliveryStatus: '交付阶段', preparation: '拍前需求与参考图', checklist: '执行清单', source: '客户来源',
-  title: '名称 / 主题', name: '姓名 / 名称', photographerId: '摄影师', customerId: '客户', start: '开始时间', end: '结束时间', kind: '类型', status: '状态', makeupArtistId: '化妆师', assistantIds: '助理', category: '分类', location: '地点', locationPoint: '地图位置', notes: '备注', crewNotes: '协作工作备注', costs: '其他成本', pricing: '报价', wechat: '微信', phone: '手机号', avatar: '头像', referenceImages: '备注图片', billing: '计费方式', priceCents: '价格', includedPhotos: '精修张数', originalPhotos: '底片张数', extraPhotoPriceCents: '加片单价', durationMinutes: '拍摄时长', published: '上架状态', description: '介绍', serviceNotes: '补充说明', notices: '注意事项', cover: '封面', username: '人员标识', role: '管理权限与工作身份', active: '启用状态', color: '日程颜色', availability: '可约排班', path: '文件夹', url: '相册链接', tags: '标签', purpose: '可见范围', bookingId: '关联预约', shotAt: '拍摄时间', files: '精选照片', feishuUrl: '飞书文档链接', galleryRoot: '客片根目录', amapKey: '地图 Key', amapCity: '默认城市'
+  title: '名称 / 主题', name: '姓名 / 名称', photographerId: '业务主导人', customerId: '客户', start: '开始时间', end: '结束时间', kind: '类型', status: '状态', makeupArtistId: '化妆师', assistantIds: '协作人员', category: '分类', location: '地点', locationPoint: '地图位置', notes: '备注', crewNotes: '协作工作备注', costs: '其他成本', pricing: '报价', wechat: '微信', phone: '手机号', avatar: '头像', referenceImages: '备注图片', billing: '计费方式', priceCents: '价格', includedPhotos: '精修张数', originalPhotos: '底片张数', extraPhotoPriceCents: '加片单价', durationMinutes: '拍摄时长', published: '上架状态', description: '介绍', serviceNotes: '补充说明', notices: '注意事项', cover: '封面', username: '人员标识', role: '管理权限与工作身份', active: '启用状态', color: '日程颜色', availability: '可约排班', path: '文件夹', url: '相册链接', tags: '标签', purpose: '可见范围', bookingId: '关联预约', shotAt: '拍摄时间', files: '精选照片', feishuUrl: '飞书文档链接', galleryRoot: '客片根目录', amapKey: '地图 Key', amapCity: '默认城市'
 };
 const collections = { contracts:'合同',contractTemplates:'合同模板', bookings: '预约', customers: '客户', packages: '套餐', members: '人员', media: '客片', payments: '收退款', shares: '分享链接' };
 
@@ -58,7 +58,7 @@ export function planWrite({ route, method, payload, baseline, latest }) {
 }
 
 export function describeValue(key, value, latest) {
-  if(key==='role' && value && typeof value==='object')return roleLabel(value);
+  if(key==='role' && value && typeof value==='object')return roleLabel(value)+' · 独立业务：'+(canRunBusiness(value)?'允许':'仅协作');
   if(key==='workRoles')return (value||[]).map(role=>workRoleNames[role]||role).join('、')||'无工作身份';
   if (key === 'costs') return (value || []).map(row => `${row.category} · ¥${(row.amountCents/100).toFixed(2)} · ${row.status === 'paid' ? '已付' : '待付'}${row.payee ? ' · ' + row.payee : ''}${row.notes ? ' · ' + row.notes : ''}`).join('；') || '尚无成本';
   if (key === 'preparation') return `${value?.requirements || '未填写需求'} · ${value?.referenceImages?.length || 0} 张参考图${value?.referenceImages?.length ? '：' + value.referenceImages.map(ref => ref.caption || '无说明').join('；') : ''}`;

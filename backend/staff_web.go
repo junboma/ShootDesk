@@ -193,10 +193,10 @@ func (a *App) staffWeb(st *State, tx *sql.Tx, u User, raw M) M {
 	case "request-draft", "request-submit", "request-withdraw", "request-approve", "request-deny", "request-resubmit", "request-transfer":
 		out["id"] = staffRequest(st, u, raw, action[len("request-"):])
 	case "activate":
-		if !manages(u) {
-			fail(403, "仅管理人员可为历史预约启用协作")
-		}
 		b := item(st.Bookings, s(raw, "id"))
+		if !owns(u, b) {
+			fail(403, "只能管理本人主导的业务")
+		}
 		if s(raw, "version") != "" && s(raw, "version") != s(b, "updatedAt") {
 			fail(409, "预约已变化")
 		}
@@ -206,10 +206,10 @@ func (a *App) staffWeb(st *State, tx *sql.Tx, u User, raw M) M {
 	case "accept", "reject":
 		staffRespond(st, u, item(st.Bookings, s(raw, "id")), s(raw, "version"), action, s(raw, "reason"))
 	case "restart-confirmation":
-		if !manages(u) {
-			fail(403, "仅管理人员可重新发起确认")
-		}
 		b := item(st.Bookings, s(raw, "id"))
+		if !owns(u, b) {
+			fail(403, "只能管理本人主导的业务")
+		}
 		if !yes(b, "staffManaged") || s(b, "kind") != "shoot" || containsStrings([]string{"cancelled", "completed"}, s(b, "status")) {
 			fail(409, "仅未结束的协作预约可重新发起确认")
 		}
@@ -225,10 +225,10 @@ func (a *App) staffWeb(st *State, tx *sql.Tx, u User, raw M) M {
 	case "reschedule", "cancel":
 		staffChange(st, u, raw, action)
 	case "specified":
-		if !manages(u) {
-			fail(403, "仅管理人员能设置客户指定")
-		}
 		b := item(st.Bookings, s(raw, "id"))
+		if !owns(u, b) {
+			fail(403, "只能管理本人主导的业务")
+		}
 		if s(raw, "version") != s(b, "updatedAt") {
 			fail(409, "预约已变化")
 		}
@@ -243,10 +243,10 @@ func (a *App) staffWeb(st *State, tx *sql.Tx, u User, raw M) M {
 		b["updatedAt"] = staffNow()
 		staffAudit(st, u, "设置客户指定人员", s(b, "id"), "")
 	case "responsible":
-		if !manages(u) {
-			fail(403, "仅管理人员可变更负责人")
-		}
 		b := item(st.Bookings, s(raw, "id"))
+		if !owns(u, b) {
+			fail(403, "只能管理本人主导的业务")
+		}
 		if s(raw, "version") != s(b, "updatedAt") {
 			fail(409, "预约已变化")
 		}
@@ -268,10 +268,10 @@ func (a *App) staffWeb(st *State, tx *sql.Tx, u User, raw M) M {
 			fail(409, "仅当前配置的失败通知可重试")
 		}
 	case "resend":
-		if !manages(u) {
-			fail(403, "仅管理人员可重发")
-		}
 		b := item(st.Bookings, s(raw, "id"))
+		if !owns(u, b) {
+			fail(403, "只能管理本人主导的业务")
+		}
 		key := "booking:" + s(b, "id")
 		_, err := tx.Exec("UPDATE app_staff_jobs SET body=json_set(body,'$._signature',?) WHERE substr(logical_key,-length(?))=?", "resend:"+randomID(16), key, key)
 		must(err)

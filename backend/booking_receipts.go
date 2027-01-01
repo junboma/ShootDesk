@@ -8,8 +8,8 @@ func bookingQuickReceipt(st *State, u User, booking M, raw any, now string) {
 	if raw == nil {
 		return
 	}
-	if !manages(u) {
-		fail(403, "仅管理员和统筹可登记客户收款")
+	if !owns(u, booking) {
+		fail(403, "只能登记本人主导业务的收款")
 	}
 	b := obj(raw)
 	mode := one(b["mode"], "paid", "partial")

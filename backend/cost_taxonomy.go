@@ -24,7 +24,7 @@ func costTypeCatalog(st State) M {
 
 func costTypeMutation(st *State, u User, b M) {
 	action := one(b["action"], "create", "update", "merge", "delete", "restore")
-	if !manages(u) && !(userWorks(u, "photographer") && action == "create") {
+	if !manages(u) && !(canRunBusiness(u) && action == "create") {
 		fail(403, "成本分类管理仅管理员和统筹可用")
 	}
 	name := txt(b["name"], 40, true)

@@ -111,10 +111,10 @@ func staffOverflow(tx *sql.Tx) {
 }
 func staffMemberUser(st State, id string) User {
 	m := find(st.Members, id)
-	return User{MemberID: id, Role: s(m, "role"), Name: s(m, "name"), WorkRoles: memberWorkRoles(m)}
+	return User{MemberID: id, Role: s(m, "role"), Name: s(m, "name"), WorkRoles: memberWorkRoles(m), BusinessAccess: memberBusinessPermission(m)}
 }
 func staffSummary(b M) string {
-	return "拍摄：" + s(b, "title") + "\n时间：" + formatNotificationTime(s(b, "start")) + " 至 " + formatNotificationTime(s(b, "end")) + "（北京时间）\n地点：" + notificationLocation(b)
+	return "工作：" + s(b, "title") + "\n时间：" + formatNotificationTime(s(b, "start")) + " 至 " + formatNotificationTime(s(b, "end")) + "（北京时间）\n地点：" + notificationLocation(b)
 }
 
 func (a *App) staffSync(st *State, old State, tx *sql.Tx) {
@@ -205,7 +205,7 @@ func (a *App) staffSync(st *State, old State, tx *sql.Tx) {
 				if containsStrings([]string{"confirmed", "completed"}, s(b, "status")) && containsStrings(staffParticipants(b), id) {
 					staffElements(card, M{"tag": "action", "actions": []any{builder.button("回填岗位任务", M{"action": "work-complete-form", "id": b["id"], "round": b["staffRound"]}, false)}})
 				}
-				if manages(u) && s(b, "status") != "cancelled" && s(b, "status") != "completed" {
+				if owns(u, b) && s(b, "status") != "cancelled" && s(b, "status") != "completed" {
 					staffElements(card, M{"tag": "action", "actions": []any{builder.button("改期", M{"action": "reschedule-form", "id": b["id"], "version": b["updatedAt"]}, false), builder.button("取消预约", M{"action": "cancel-form", "id": b["id"], "version": b["updatedAt"]}, false)}})
 				}
 			})
@@ -281,7 +281,7 @@ func (a *App) staffRequestCard(st *State, tx *sql.Tx, cfg feishuAppConfig, rev s
 		if s(r, "status") == "draft" && id == s(r, "ownerId") {
 			buttons = append(buttons, builder.button("确认摘要并提交审批", merge(cmd, M{"action": "request-submit"}), false))
 		}
-		if s(r, "status") == "pending" && id == s(r, "approverId") && manages(u) {
+		if s(r, "status") == "pending" && id == s(r, "approverId") && (manages(u) || owns(u, obj(r["booking"]))) {
 			buttons = append(buttons, builder.button("确认预约", merge(cmd, M{"action": "request-approve"}), false), builder.button("驳回", merge(cmd, M{"action": "deny-form"}), false))
 		}
 		if s(r, "status") == "pending" && id == s(r, "ownerId") {
@@ -325,11 +325,11 @@ func staffOptions(st State, u User, kind string) []any {
 		valid := false
 		switch kind {
 		case "manager":
-			valid = containsStrings([]string{"admin", "coordinator"}, s(m, "role"))
+			valid = containsStrings([]string{"admin", "coordinator"}, s(m, "role")) || (id == memberID(u) && canRunBusiness(u))
 		case "all":
 			valid = manages(u) || id == memberID(u)
 		default:
-			valid = memberWorks(m, kind) && (manages(u) || kind != "photographer" || id == memberID(u))
+			valid = (kind == "photographer" && memberCanRunBusiness(m) && (manages(u) || id == memberID(u))) || kind == "assistant" || (kind != "photographer" && memberWorks(m, kind))
 		}
 		if valid {
 			out = append(out, staffOption(id, s(m, "name")))
@@ -338,11 +338,11 @@ func staffOptions(st State, u User, kind string) []any {
 	return out
 }
 func (a *App) staffCreateForm(st *State, tx *sql.Tx, cfg feishuAppConfig, rev string, u User, event string, previous M) {
-	if !canOperateBookings(u) {
+	if !canRunBusiness(u) {
 		fail(403, "当前岗位不能新建预约")
 	}
 	b := obj(previous["booking"])
-	fields := []any{staffInput("title", "拍摄主题", s(b, "title"), true), staffInput("start", "开始时间（北京时间 YYYY-MM-DDTHH:mm）", s(b, "start"), true), staffInput("end", "结束时间（北京时间 YYYY-MM-DDTHH:mm）", s(b, "end"), true), staffSelect("photographerId", "选择摄影师", staffOptions(*st, u, "photographer"), false), staffSelect("makeupArtistId", "化妆师（可选）", staffOptions(*st, u, "makeup"), false), staffSelect("assistantIds", "助理（可多选）", staffOptions(*st, u, "assistant"), true), staffSelect("customerId", "选择已有客户（可选）", staffOptions(*st, u, "customers"), false), staffSelect("responsibleId", "负责人", staffOptions(*st, u, "manager"), false), staffSelect("approverId", "审批人", staffOptions(*st, u, "manager"), false), staffInput("location", "拍摄地点", s(b, "location"), false), staffInput("crewNotes", "协作工作要求", s(b, "crewNotes"), false), staffSelect("specifiedMemberIds", "客户指定人员（须在上面执行人员中）", staffOptions(*st, u, "all"), true)}
+	fields := []any{staffInput("title", "工作主题", s(b, "title"), true), staffInput("start", "开始时间（北京时间 YYYY-MM-DDTHH:mm）", s(b, "start"), true), staffInput("end", "结束时间（北京时间 YYYY-MM-DDTHH:mm）", s(b, "end"), true), staffSelect("photographerId", "选择业务主导人", staffOptions(*st, u, "photographer"), false), staffSelect("makeupArtistId", "化妆师（可选）", staffOptions(*st, u, "makeup"), false), staffSelect("assistantIds", "协作人员（可多选）", staffOptions(*st, u, "assistant"), true), staffSelect("customerId", "选择已有客户（可选）", staffOptions(*st, u, "customers"), false), staffSelect("responsibleId", "负责人", staffOptions(*st, u, "manager"), false), staffSelect("approverId", "审批人", staffOptions(*st, u, "manager"), false), staffInput("location", "工作地点", s(b, "location"), false), staffInput("crewNotes", "协作工作要求", s(b, "crewNotes"), false), staffSelect("specifiedMemberIds", "客户指定人员（须在上面执行人员中）", staffOptions(*st, u, "all"), true)}
 	// Feishu static selects have finite option budgets. Never silently truncate;
 	// require the equivalent web form rather than leaking or dropping choices.
 	for i, f := range fields {
@@ -533,12 +533,12 @@ func (a *App) staffCommand(st *State, tx *sql.Tx, cfg feishuAppConfig, rev strin
 		}
 		a.staffRequestCard(st, tx, cfg, rev, r, memberID(u))
 	case "manage-list":
-		if !manages(u) {
-			fail(403, "仅管理人员可调整整单")
+		if !canRunBusiness(u) {
+			fail(403, "当前账号无独立业务权限")
 		}
 		rows := []M{}
 		for _, b := range st.Bookings {
-			if s(b, "kind") == "shoot" && !containsStrings([]string{"cancelled", "completed"}, s(b, "status")) {
+			if owns(u, b) && s(b, "kind") == "shoot" && !containsStrings([]string{"cancelled", "completed"}, s(b, "status")) {
 				rows = append(rows, b)
 			}
 		}
@@ -565,10 +565,10 @@ func (a *App) staffCommand(st *State, tx *sql.Tx, cfg feishuAppConfig, rev strin
 			}
 		})
 	case "manage-detail":
-		if !manages(u) {
-			fail(403, "无权管理整单")
-		}
 		b := item(st.Bookings, s(form, "bookingId"))
+		if !owns(u, b) {
+			fail(403, "只能管理本人主导的业务")
+		}
 		if containsStrings([]string{"cancelled", "completed"}, s(b, "status")) {
 			fail(409, "预约已结束")
 		}
@@ -595,10 +595,10 @@ func (a *App) staffCommand(st *State, tx *sql.Tx, cfg feishuAppConfig, rev strin
 	case "deny":
 		staffRequest(st, u, merge(cmd, M{"reason": form["reason"]}), "deny")
 	case "reschedule-form", "cancel-form":
-		if !manages(u) {
-			fail(403, "无权修改整单")
-		}
 		b := item(st.Bookings, s(cmd, "id"))
+		if !owns(u, b) {
+			fail(403, "只能管理本人主导的业务")
+		}
 		// Opening a form is read-only. Load the current arrangement here so a
 		// coworker's confirmation cannot strand otherwise valid task buttons.
 		if containsStrings([]string{"cancelled", "completed"}, s(b, "status")) {
@@ -619,10 +619,10 @@ func (a *App) staffCommand(st *State, tx *sql.Tx, cfg feishuAppConfig, rev strin
 			staffElements(card, builder.form("change", fields, "预览操作摘要", cmd))
 		})
 	case "reschedule-preview", "cancel-preview":
-		if !manages(u) {
-			fail(403, "无权变更")
-		}
 		b := item(st.Bookings, s(cmd, "id"))
+		if !owns(u, b) {
+			fail(403, "只能管理本人主导的业务")
+		}
 		if s(b, "updatedAt") != s(cmd, "version") {
 			fail(409, "预约已变化")
 		}

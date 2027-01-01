@@ -61,7 +61,7 @@ func staffTaskRoles(b M, id string) []string {
 func staffRoleText(b M, id string) string {
 	labels := []string{}
 	for _, role := range staffTaskRoles(b, id) {
-		labels = append(labels, map[string]string{"photographer": "摄影师", "makeup": "化妆师", "assistant": "助理"}[role])
+		labels = append(labels, map[string]string{"photographer": "业务主导人", "makeup": "化妆协作", "assistant": "协作人员"}[role])
 	}
 	return strings.Join(labels, "、")
 }
@@ -75,7 +75,7 @@ func staffFormatMoment(value string) string {
 func staffOwner(st State, b M) string {
 	id := s(b, "responsibleId")
 	m := find(st.Members, id)
-	if m != nil && yes(m, "active") && (s(m, "role") == "admin" || s(m, "role") == "coordinator") {
+	if m != nil && yes(m, "active") && (s(m, "role") == "admin" || s(m, "role") == "coordinator" || (id == s(b, "photographerId") && memberCanRunBusiness(m))) {
 		return id
 	}
 	return ""
@@ -99,8 +99,8 @@ func staffEnableBooking(st *State, b M, u User) {
 		fail(403, "无权启用此预约")
 	}
 	if staffOwner(*st, b) == "" {
-		if manages(u) {
-			b["responsibleId"] = memberID(u)
+		if owns(u, b) {
+			b["responsibleId"] = b["photographerId"]
 		} else {
 			fail(400, "请选择有效的管理人员作为负责人")
 		}
@@ -138,7 +138,7 @@ func staffReconcileBookings(st *State, old State, u User) {
 			continue
 		}
 		if staffOwner(*st, b) == "" {
-			fail(400, "协作预约须指定有效管理员或统筹作为负责人")
+			fail(400, "协作预约须指定有效主导人或管理人员作为负责人")
 		}
 		for _, v := range arr(b["specifiedMemberIds"]) {
 			if !containsStrings(staffParticipants(b), v.(string)) {
@@ -198,6 +198,9 @@ func staffRespond(st *State, u User, b M, version, action, reason string) {
 		} else {
 			if s(b, "photographerId") == memberID(u) {
 				b["photographerId"] = replacement
+				if s(b, "responsibleId") == memberID(u) {
+					b["responsibleId"] = replacement
+				}
 			}
 			if s(b, "makeupArtistId") == memberID(u) {
 				b["makeupArtistId"] = replacement
@@ -260,6 +263,15 @@ func staffReplacement(st *State, b M, declining string, roles []string) string {
 		}
 		eligible := true
 		for _, role := range roles {
+			if role == "photographer" {
+				if !memberCanRunBusiness(m) {
+					eligible = false
+				}
+			} else if role != "assistant" && !memberWorks(m, role) {
+				eligible = false
+			}
+		}
+		for _, role := range memberWorkRoles(find(st.Members, declining)) {
 			if !memberWorks(m, role) {
 				eligible = false
 			}
@@ -298,7 +310,7 @@ func staffReplacement(st *State, b M, declining string, roles []string) string {
 }
 
 func staffDraftInput(st State, u User, raw M) M {
-	if !canOperateBookings(u) {
+	if !canRunBusiness(u) {
 		fail(403, "当前岗位不能提交预约申请")
 	}
 	b := bookingInput(merge(raw, M{"kind": "shoot", "status": "pending", "pricing": M{"mode": "none"}}))
@@ -307,12 +319,12 @@ func staffDraftInput(st State, u User, raw M) M {
 	}
 	ensureBooking(st, b, u)
 	responsible := textField(raw, "responsibleId", 64)
-	if responsible == "" && manages(u) {
-		responsible = memberID(u)
+	if responsible == "" {
+		responsible = s(b, "photographerId")
 	}
 	b["responsibleId"] = responsible
 	if staffOwner(st, b) == "" {
-		fail(400, "请选择有效的管理员或统筹作为负责人")
+		fail(400, "请选择有效的主导人或管理人员作为负责人")
 	}
 	b["specifiedMemberIds"] = unique(raw["specifiedMemberIds"], 22, "客户指定人员")
 	for _, v := range arr(b["specifiedMemberIds"]) {
@@ -349,7 +361,7 @@ func staffRequest(st *State, u User, raw M, action string) string {
 			approver = s(b, "responsibleId")
 		}
 		m := find(st.Members, approver)
-		if m == nil || !yes(m, "active") || !(s(m, "role") == "admin" || s(m, "role") == "coordinator") {
+		if m == nil || !yes(m, "active") || !(s(m, "role") == "admin" || s(m, "role") == "coordinator" || (approver == memberID(u) && owns(u, b))) {
 			fail(400, "请选择有效的审批人")
 		}
 		if len(st.StaffWorkflows) > 80000 {
@@ -383,7 +395,7 @@ func staffRequest(st *State, u User, raw M, action string) string {
 		}
 		r["status"] = "withdrawn"
 	case "approve", "deny":
-		if !manages(u) || s(r, "approverId") != memberID(u) {
+		if !(manages(u) || owns(u, obj(r["booking"]))) || s(r, "approverId") != memberID(u) {
 			fail(403, "只能由指定的管理员或统筹审批")
 		}
 		if s(r, "status") != "pending" {
@@ -403,7 +415,7 @@ func staffRequest(st *State, u User, raw M, action string) string {
 			// Creator auto-confirms only their own task, not the approver's task.
 			creator := u
 			if owner := find(st.Members, s(r, "ownerId")); owner != nil {
-				creator = User{MemberID: s(owner, "id"), Role: s(owner, "role"), Name: s(owner, "name"), WorkRoles: memberWorkRoles(owner)}
+				creator = User{MemberID: s(owner, "id"), Role: s(owner, "role"), Name: s(owner, "name"), WorkRoles: memberWorkRoles(owner), BusinessAccess: memberBusinessPermission(owner)}
 			}
 			staffEnableBooking(st, b, creator)
 			ensureBooking(*st, b, u)
@@ -440,10 +452,10 @@ func staffRequest(st *State, u User, raw M, action string) string {
 }
 
 func staffChange(st *State, u User, raw M, action string) {
-	if !manages(u) {
-		fail(403, "只有管理员和统筹可以改期或取消整单")
-	}
 	b := item(st.Bookings, s(raw, "id"))
+	if !owns(u, b) {
+		fail(403, "只能管理本人主导的业务")
+	}
 	previous := clone(b)
 	if action == "cancel" && s(b, "status") == "cancelled" && s(raw, "confirm") == "确认" {
 		return
@@ -531,7 +543,7 @@ func staffQuery(st State, u User, kind string, raw M) []M {
 	}
 	days := int(integer(def(raw, "days", 1), 1, 31, "查询天数"))
 	duration := int(integer(def(raw, "duration", 60), 5, 1440, "拍摄分钟数"))
-	if !manages(u) && !userWorks(u, "photographer") {
+	if !manages(u) && !canRunBusiness(u) {
 		return staffQuery(st, u, "today", M{"date": day})
 	}
 	start, _ := time.Parse("2006-01-02", day)

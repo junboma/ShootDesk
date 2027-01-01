@@ -19,7 +19,7 @@ const base={user:{role:'admin',memberId:'admin'},customers:[],bookings:[
  {id:'future',ownerId:'p',date:'2027-01-01',location:'跨年地点',amountCents:500,wechatCents:500,alipayCents:0},
 ]};
 const props={state:base,from:'2026-12-01',to:'2026-12-31',mode:'month',esc,money,name:id=>'人员 '+id,manager:true};
-test('单月和自定义区间各财务总计全部=拍摄项目+摄影打野，跨期项目已收保持全历史',()=>{
+test('单月和自定义区间各财务总计全部=拍摄项目+零散收入，跨期项目已收保持全历史',()=>{
  for(const user of [base.user,{role:'member',workRoles:['photographer'],memberId:'p'},{role:'coordinator'}])for(const [from,to] of [['2026-12-01','2026-12-31'],['2025-12-31','2026-12-15'],['2026-12-15','2026-12-15'],['2026-12-16','2027-01-01']]){
   const state={...base,user},all=ledgerModel(state,from,to),projects=ledgerModel(state,from,to,'projects'),daily=ledgerModel(state,from,to,'daily');
   for(const key of Object.keys(all.total))assert.equal(all.total[key],projects.total[key]+daily.total[key],`${from}/${user.role}/${key}`);
@@ -30,7 +30,7 @@ test('单月和自定义区间各财务总计全部=拍摄项目+摄影打野，
  assert.equal(ledgerModel(base,'2026-12-01','2026-12-31','daily').total.daily,7000,'events must not be added to their final rows');
  assert.deepEqual(ledgerModel(base,props.from,props.to,'unknown'),ledgerModel(base,props.from,props.to));
 });
-test('年度每月全部=拍摄+打野，打野不占项目单数且首尾日期不重复',()=>{
+test('年度每月全部=拍摄+零散，零散不占项目单数且首尾日期不重复',()=>{
  for(const year of ['2025','2026','2027']){
   const all=annualLedger(base,year),projects=annualLedger(base,year,'projects'),daily=annualLedger(base,year,'daily');
   for(let i=0;i<12;i++)for(const key of Object.keys(all[i]).filter(key=>key!=='month'))assert.equal(all[i][key],projects[i][key]+daily[i][key],`${year}/${i}/${key}`);
@@ -39,7 +39,7 @@ test('年度每月全部=拍摄+打野，打野不占项目单数且首尾日期
  assert.equal(annualLedger(base,'2026','daily')[11].daily,7000);
  assert.equal(annualLedger(base,'2027','daily')[0].daily,500);
 });
-test('打野筛选保留地点排行、归零记录和原编辑动作，隐藏混合团队财务',()=>{
+test('零散筛选保留地点排行、归零记录和原编辑动作，隐藏混合团队财务',()=>{
  const teamRows=[{name:'混合团队汇总',netCents:99999,costCents:99999}];
  const all=ledgerHTML({...props,teamRows});assert.ok(all.includes('混合团队汇总'));
  const daily=ledgerHTML({...props,scope:'daily',teamRows});
@@ -61,21 +61,21 @@ test('各筛选保留财务权限：本人范围、化妆助理不可见，不�
   assert.ok(!ledgerHTML({...props,state,scope}).includes('归零地点'));
  }
 });
-test('筛选后的说明只解释当前口径，拍摄项目无打野加项且子范围无空团队汇总标题',()=>{
+test('筛选后的说明只解释当前口径，拍摄项目无零散加项且子范围无空团队汇总标题',()=>{
  for(const kind of ['received','cash','profit']){
   const project=ledgerExplanationHTML({...props,scope:'projects',kind});
-  assert.ok(!project.includes('打野'));assert.ok(!project.includes('含打野'));
-  const all=ledgerExplanationHTML({...props,scope:'all',kind});assert.ok(all.includes('打野'));
+  assert.ok(!project.includes('零散'));assert.ok(!project.includes('含零散'));
+  const all=ledgerExplanationHTML({...props,scope:'all',kind});assert.ok(all.includes('零散'));
  }
  assert.ok(ledgerExplanationHTML({...props,scope:'projects',kind:'profit'}).includes('预计利润＝项目金额－已录成本'));
  assert.ok(ledgerExplanationHTML({...props,scope:'projects',kind:'cash'}).includes('本期项目收款'));
  for(const scope of ['projects','daily']){
   const html=ledgerHTML({...props,scope}),help=html.match(/<details class="ledger-help">([^]*?)<\/details>/)?.[1];
   assert.ok(help?.includes('<summary>统计说明</summary>'));assert.ok(!help.includes('团队汇总'));
-  if(scope==='projects'){assert.ok(!help.includes('打野'));assert.ok(!html.includes('<br>打野'));}
+  if(scope==='projects'){assert.ok(!help.includes('零散'));assert.ok(!html.includes('<br>零散'));}
  }
 });
-test('工作台仅保留团队经营设置工具，套餐归经营，移除底部已有导航及独立打野',()=>{
+test('工作台仅保留团队经营设置工具，套餐归经营，移除底部已有导航及独立零散',()=>{
  for(const role of ['admin','photographer']){
   const html=workspaceHTML({state:{...base,user:{role,workRoles:role==='photographer'?['photographer']:[],name:'测试'}},esc,canSchedule:true,icons:{}});
   for(const target of ['schedule','customers','media','dailyIncome'])assert.ok(!html.includes(`data-nav="${target}"`));

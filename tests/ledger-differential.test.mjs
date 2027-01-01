@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {ledgerModel,annualLedger,ledgerHTML} from '../package/app/www/ledger.js';
 import {ledgerModel as oldModel,annualLedger as oldAnnual,ledgerHTML as oldHTML} from './fixtures/ledger-baseline-070.mjs';
 // Ignore the intentional scope selector and the income action moved to the calendar.
-const withoutScopeBar=html=>html.replace(/<div class="ledger-scope segmented"[^]*?<\/div>/,'').replace(/<button type="button" data-income-new>[^]*?<\/button>/g,'').replace('<div class="ledger-quick-actions"></div>','');
+const labels=html=>html.replaceAll("摄影打野","零散收入").replaceAll("打野收入","零散收入").replaceAll("打野","零散").replaceAll("拍摄项目","预约项目").replaceAll("摄影师","主导人员");
+const withoutScopeBar=html=>labels(html).replace(/<div class="ledger-scope segmented"[^]*?<\/div>/,'').replace(/<button type="button" data-income-new>[^]*?<\/button>/g,'').replace('<div class="ledger-quick-actions"></div>','');
 
 // Frozen pre-refactor oracle protects financial semantics, including every
 // detail and month. Seeded cases make failures reproducible.
@@ -20,7 +21,7 @@ test('账本新旧实现逐字段一致：多角色、跨年收退款、取消�
  for(let seed=1;seed<=10;seed++)for(const user of [{role:'admin'},{role:'coordinator'},{role:'photographer',memberId:'p'},{role:'assistant',memberId:'p'},{role:'makeup',workRoles:['photographer'],memberId:'q'},null]){
   const state={...fixture(seed),user},before=structuredClone(state);
   for(const year of ['2024','2026'])assert.deepEqual(annualLedger(state,year),oldAnnual(state,year),`annual seed=${seed} role=${user?.role} year=${year}`);
-  for(const [from,to] of [['2024-02-01','2024-02-29'],['2025-12-15','2026-03-12'],['2026-01-01','2026-12-31'],['2026-12-31','2026-01-01']])assert.deepEqual(ledgerModel(state,from,to),oldModel(state,from,to),`details seed=${seed} role=${user?.role} ${from}`);
+  for(const [from,to] of [['2024-02-01','2024-02-29'],['2025-12-15','2026-03-12'],['2026-01-01','2026-12-31'],['2026-12-31','2026-01-01']])assert.deepEqual(ledgerModel(state,from,to),JSON.parse(labels(JSON.stringify(oldModel(state,from,to)))),`details seed=${seed} role=${user?.role} ${from}`);
   assert.deepEqual(state,before,'financial projection mutated the input');
  }
 });

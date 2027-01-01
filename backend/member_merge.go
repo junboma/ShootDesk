@@ -44,6 +44,7 @@ func mergeMembers(st *State, tx *sql.Tx, u User, sourceID, targetID string) {
 	if jsonText(source["availability"]) != jsonText(target["availability"]) && source["availability"] != nil && target["availability"] != nil {
 		fail(409, "两位人员的排班不同，请先统一排班后再合并")
 	}
+	target["businessAccess"] = memberCanRunBusiness(target) || memberCanRunBusiness(source)
 	roles := memberWorkRoles(target)
 	for _, r := range memberWorkRoles(source) {
 		if !containsStrings(roles, r) {

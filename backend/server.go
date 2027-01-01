@@ -218,7 +218,7 @@ func (a *App) private() http.Handler {
 		}
 		var payload M
 		if streamUpload {
-			if !canOperateBookings(u) {
+			if !canRunBusiness(u) {
 				fail(403, "当前角色不能上传客片")
 			}
 			if r.Header.Get("If-Match") != fmt.Sprint(st.Revision) {
@@ -342,7 +342,7 @@ func (a *App) mutate(st *State, u User, route, method string, b M) string {
 			fail(404, "接口不存在")
 		}
 	}
-	staff := !canOperateBookings(u)
+	staff := !canRunBusiness(u)
 	if staff && (group == "customers" || group == "media") {
 		fail(403, "当前角色仅可查看分配的任务与公共展示内容")
 	}
@@ -422,13 +422,16 @@ func (a *App) mutate(st *State, u User, route, method string, b M) string {
 		}
 	case "payments":
 		if method == "POST" && rid == "" {
-			if !manages(u) {
-				fail(403, "收退款登记仅管理员和统筹可用")
+			if !canRunBusiness(u) {
+				fail(403, "当前账号无权登记收退款")
 			}
 			if len(st.Payments) >= 100000 {
 				fail(400, "收退款记录已达上限")
 			}
 			booking := item(st.Bookings, s(b, "bookingId"))
+			if !owns(u, booking) {
+				fail(403, "只能登记本人主导业务的收退款")
+			}
 			if s(booking, "kind") != "shoot" {
 				fail(400, "休息时段不能登记收退款")
 			}
@@ -498,7 +501,7 @@ func (a *App) mutate(st *State, u User, route, method string, b M) string {
 				fail(409, "已合并历史档案不可再编辑，请使用合并后的人员")
 			}
 			if len(b) == 1 && b["availability"] != nil {
-				if !(manages(u) || (memberID(u) == rid && (userWorks(u, "photographer") || userWorks(u, "makeup") || userWorks(u, "assistant")))) {
+				if !(manages(u) || memberID(u) == rid) {
 					fail(403, "只能修改自己的可约时段")
 				}
 				update(r, M{"availability": availability(b["availability"])})
@@ -512,7 +515,7 @@ func (a *App) mutate(st *State, u User, route, method string, b M) string {
 					fail(409, "人员标识已被使用")
 				}
 			}
-			validateMemberWorkChange(*st, rid, fields)
+			// Work identities and independent business permission can change without rewriting history.
 			update(r, fields)
 			return ""
 		}
@@ -556,7 +559,7 @@ func (a *App) mutate(st *State, u User, route, method string, b M) string {
 			if s(b, "kind") != "block" {
 				pricing = quote(*st, b["pricing"], nil)
 			}
-			if !manages(u) && !(userWorks(u, "photographer") && s(b, "photographerId") == memberID(u)) {
+			if !manages(u) && !(canRunBusiness(u) && s(b, "photographerId") == memberID(u)) {
 				fail(403, "只能创建自己的预约")
 			}
 			preparation := a.Images.preparation(b["preparation"], nil)
@@ -573,7 +576,7 @@ func (a *App) mutate(st *State, u User, route, method string, b M) string {
 				staffRespond(st, u, r, s(b, "staffVersion"), "accept", "")
 				return ""
 			}
-			if !containsStrings(awaiting(r), memberID(u)) || !(userWorks(u, "photographer") || userWorks(u, "makeup") || manages(u)) {
+			if !containsStrings(awaiting(r), memberID(u)) {
 				fail(403, "只能确认分配给自己的待确认预约")
 			}
 			c := confirmationState(r)
@@ -672,7 +675,7 @@ func (a *App) mutate(st *State, u User, route, method string, b M) string {
 			for key, role := range map[string]string{"photographerId": "photographer", "makeupArtistId": "makeup"} {
 				if id := s(fields, key); id != "" {
 					m := find(st.Members, id)
-					if m == nil || !memberWorks(m, role) {
+					if m == nil || (role == "photographer" && !memberCanRunBusiness(m)) || (role != "photographer" && !memberWorks(m, role)) {
 						fail(400, "关联成员不存在或角色不符")
 					}
 				}
@@ -737,7 +740,7 @@ func (a *App) mutate(st *State, u User, route, method string, b M) string {
 	return ""
 }
 func revenue(st State, u User, from, to string) M {
-	if !manages(u) && !userWorks(u, "photographer") {
+	if !manages(u) && !canRunBusiness(u) {
 		fail(403, "当前角色无权查看营业统计")
 	}
 	if from == "" {
@@ -757,7 +760,7 @@ func revenue(st State, u User, from, to string) M {
 	rows := []M{}
 	byID := map[string]M{}
 	for _, m := range st.Members {
-		if memberWorks(m, "photographer") && (manages(u) || s(m, "id") == memberID(u)) {
+		if manages(u) || (memberCanRunBusiness(m) && s(m, "id") == memberID(u)) {
 			row := merge(zero(), M{"photographerId": m["id"], "name": m["name"]})
 			rows = append(rows, row)
 			byID[s(m, "id")] = row

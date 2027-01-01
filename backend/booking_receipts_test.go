@@ -5,7 +5,7 @@ import "testing"
 func TestBookingQuickReceiptAtomicAndNoDuplicate(t *testing.T) {
 	f := newFixture(t)
 	create := f.booking("alice", M{"pricing": M{"mode": "custom", "unitPriceCents": 100000}, "quickReceipt": M{"mode": "partial", "amountCents": 20000, "date": "2026-12-23"}})
-	denied := f.req("alice", "bookings", "POST", create, nil)
+	denied := f.req("bob", "bookings", "POST", create, nil)
 	f.status(denied, 403)
 	eq(t, len(f.snapshot().Bookings), 0)
 	eq(t, len(f.snapshot().Payments), 0)

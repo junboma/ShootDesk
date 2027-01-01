@@ -24,7 +24,7 @@ func staffChoiceKind(name string) (string, bool) {
 	return "", false
 }
 func staffChoiceLabel(name string) string {
-	return map[string]string{"memberIds": "查询人员", "photographerId": "摄影师", "makeupArtistId": "化妆师", "assistantIds": "助理", "customerId": "客户", "responsibleId": "负责人", "approverId": "审批人", "specifiedMemberIds": "客户指定人员"}[name]
+	return map[string]string{"memberIds": "查询人员", "photographerId": "主导人", "makeupArtistId": "化妆师", "assistantIds": "协作人员", "customerId": "客户", "responsibleId": "负责人", "approverId": "审批人", "specifiedMemberIds": "客户指定人员"}[name]
 }
 func (a *App) staffResolveDraft(st *State, tx *sql.Tx, cfg feishuAppConfig, rev string, u User, form M, event, requestID, previousID string) {
 	draft := clone(form)

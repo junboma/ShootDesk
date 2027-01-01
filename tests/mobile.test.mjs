@@ -46,15 +46,15 @@ test('日历标签按单展示同名标签，超过两项折叠，旧分类与�
   assert.ok(calendarTagsHTML([{kind:'block'}],esc).includes('休息'));
 });
 
-test('打野标签独立显示并与拍摄共存，不占预约单数；跨月日期也能显示',()=>{
+test('零散标签独立显示并与拍摄共存，不占预约单数；跨月日期也能显示',()=>{
  const rows=[{category:'婚礼'},{category:'写真'},{category:'商拍'}];
  const tags=calendarTagsHTML(rows,esc,{},true);
- assert.ok(tags.includes('>婚礼</span>'));assert.ok(tags.includes('>打野</span>'));assert.ok(tags.includes('＋2项'));
+ assert.ok(tags.includes('>婚礼</span>'));assert.ok(tags.includes('>零散</span>'));assert.ok(tags.includes('＋2项'));
  assert.equal((tags.match(/calendar-income-tag/g)||[]).length,1);
- assert.ok(!calendarTagsHTML([],esc).includes('>打野</span>'));
+ assert.ok(!calendarTagsHTML([],esc).includes('>零散</span>'));
  const html=mobileCalendarHTML({anchor:'2026-12-01',selected:'2026-12-28',today:'2026-12-28',rows:[],availability:()=>({kind:'closed',label:'未开放'}),agenda:'收入详情',esc,canCreate:true,incomeDays:new Set(['2026-12-28','2027-01-01'])});
  assert.equal((html.match(/calendar-income-tag/g)||[]).length,2);
- assert.ok(html.includes('有打野收入'));assert.ok(!html.includes('phone-order-count has-booking'));
+ assert.ok(html.includes('有零散收入'));assert.ok(!html.includes('phone-order-count has-booking'));
  assert.ok(html.includes('收入详情'));
 });
 
@@ -75,7 +75,7 @@ test('状态条收款筛选按累计净收款计算，排除未报价互勉取�
   assert.ok(!calendarStatusHTML([b],'',[],esc,false).includes('待收款'));
 });
 
-test('打野逐单与日结计数不重复，零总额清除旧笔数后可重新逐单',()=>{
+test('零散逐单与日结计数不重复，零总额清除旧笔数后可重新逐单',()=>{
  const entries={id:'d',date:'2026-12-28',amountCents:12000,events:[{action:'entry'},{action:'entry'}]};
  assert.deepEqual(incomeCalendarCounts([entries]),{orders:2,settlements:0,amount:12000});
  const total={...entries,events:[...entries.events,{action:'total',wechatCents:12000,alipayCents:0}]};
@@ -87,7 +87,7 @@ test('打野逐单与日结计数不重复，零总额清除旧笔数后可重�
  assert.deepEqual(incomeCalendarCounts([{...clear,amountCents:100,events:[...clear.events,{action:'entry'}]}]),{orders:1,settlements:0,amount:100});
 });
 
-test('顶部月份计入打野金额与已知单数，日结单独显示，状态已完成已全款同时计入',()=>{
+test('顶部月份计入零散金额与已知单数，日结单独显示，状态已完成已全款同时计入',()=>{
  const bookings=[{kind:'shoot',status:'pending',editable:true,pricing:{mode:'custom',totalCents:20000}}];
  const money=n=>'¥'+(n/100).toFixed(2),income=[{id:'d',date:'2026-12-28',amountCents:12000,events:[{action:'entry'},{action:'entry'}]}];
  const html=calendarMonthSummaryHTML(bookings,esc,money,true,income);
@@ -104,14 +104,14 @@ test('顶部月份计入打野金额与已知单数，日结单独显示，状�
  for(const key of ['pending','confirmed','due','cancelled'])assert.equal(calendarStatusMatches(item,key),false);
 });
 
-test('打野日历标签和筛选记录显示实际单数，日总额显示日结且不伪造时间',()=>{
+test('零散日历标签和筛选记录显示实际单数，日总额显示日结且不伪造时间',()=>{
  const income={id:'d',ownerId:'p',date:'2026-12-28',start:'2026-12-28T00:00',kind:'income',amountCents:12000,wechatCents:12000,alipayCents:0,events:[{action:'entry'},{action:'entry'}]};
  const props={anchor:'2026-12-01',selected:'2026-12-28',today:'2026-12-28',rows:[],availability:()=>({kind:'closed',label:'未开放'}),agenda:'',esc,canCreate:true};
  let html=mobileCalendarHTML({...props,incomeRows:[income]});
- assert.ok(html.includes('>打野2单</span>'));assert.ok(html.includes('>2单</small>'));
+ assert.ok(html.includes('>零散2单</span>'));assert.ok(html.includes('>2单</small>'));
  const agenda=mobileAgendaHTML([income],context);assert.ok(agenda.includes('data-income-view="d"'));assert.ok(agenda.includes('已完成<br>已全款'));assert.ok(!agenda.includes('00:00'));assert.ok(agenda.includes('¥120.00'));
  income.events.push({action:'total',wechatCents:12000,alipayCents:0});html=mobileCalendarHTML({...props,incomeRows:[income]});
- assert.ok(html.includes('>打野</span>'));assert.ok(html.includes('>日结</small>'));
+ assert.ok(html.includes('>零散</span>'));assert.ok(html.includes('>日结</small>'));
 });
 
 test('手机月历使用完整周，覆盖跨年、闰年和六行月份', () => {
@@ -179,11 +179,11 @@ test('手机日期靠左，天气与单数在右侧，简短提醒归属选中�
   assert.ok(html.indexOf('当天简短天气')>html.indexOf('class="phone-day-panel"'));
 });
 
-test('当天收入合并约拍实际净收与打野，不把其他日期收款算进来',()=>{
+test('当天收入合并约拍实际净收与零散，不把其他日期收款算进来',()=>{
  const payments=[{date:'2026-12-28',photographerId:'p',type:'receipt',amountCents:10000},{date:'2026-12-28',photographerId:'p',type:'refund',amountCents:1000},{date:'2026-12-29',photographerId:'p',type:'receipt',amountCents:99999}];
  const income=[{date:'2026-12-28',ownerId:'p',amountCents:24000}];assert.deepEqual(dayIncomeSummary('2026-12-28',payments,income),{project:9000,field:24000,total:33000});assert.equal(dayIncomeSummary('2026-12-28',payments,income,'q').total,0);
 });
-test('日历打野地点使用管理颜色，非法样式回退并转义地点名',()=>{
+test('日历零散地点使用管理颜色，非法样式回退并转义地点名',()=>{
  const row={id:'d',kind:'income',date:'2026-12-28',start:'2026-12-28T00:00',ownerId:'p',location:'海边',amountCents:100,wechatCents:100,alipayCents:0,events:[]};
  let html=mobileAgendaHTML([row],{...context,incomePlaces:{海边:{color:'#123456'}}});assert.ok(html.includes('--place-color:#123456'));assert.ok(html.includes('calendar-income-place'));assert.ok(html.includes('⌖ 海边'));
  html=mobileAgendaHTML([{...row,location:'<img>'}],{...context,incomePlaces:{'<img>':{color:'red;bad'}}});assert.ok(html.includes('--place-color:#9a7949'));assert.ok(!html.includes('red;bad'));assert.ok(html.includes('&lt;img&gt;'));

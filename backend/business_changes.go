@@ -103,7 +103,7 @@ func (a *App) applyWebChange(request webChange) (webChangeResult, error) {
 			id := strings.TrimPrefix(route, "/api/members/")
 			before := find(oldStaff.Members, id)
 			after := find(draft.Members, id)
-			if before != nil && after != nil && (s(before, "role") != s(after, "role") || jsonText(memberWorkRoles(before)) != jsonText(memberWorkRoles(after)) || yes(before, "active") != yes(after, "active")) {
+			if before != nil && after != nil && (s(before, "role") != s(after, "role") || memberCanRunBusiness(before) != memberCanRunBusiness(after) || jsonText(memberWorkRoles(before)) != jsonText(memberWorkRoles(after)) || yes(before, "active") != yes(after, "active")) {
 				_, err := tx.Exec("UPDATE app_accounts SET version=version+1 WHERE member_id=?", id)
 				must(err)
 				_, err = tx.Exec("DELETE FROM app_sessions WHERE member_id=?", id)

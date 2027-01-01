@@ -13,7 +13,7 @@ func incomePlaceCatalog(st State) M {
 }
 func incomePlaceMutation(st *State, u User, b M) {
 	action := one(b["action"], "create", "update", "hide", "restore")
-	if !manages(u) && !(userWorks(u, "photographer") && action == "create") {
+	if !manages(u) && !(canRunBusiness(u) && action == "create") {
 		fail(403, "地点统一管理仅管理员和统筹可用")
 	}
 	name := txt(b["name"], 120, true)

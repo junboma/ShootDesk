@@ -38,15 +38,16 @@ type State struct {
 	Settings          M      `json:"settings"`
 }
 type User struct {
-	ActionSource string   `json:"-"`
-	UID          string   `json:"uid"`
-	Username     string   `json:"username"`
-	Name         string   `json:"name"`
-	MemberID     any      `json:"memberId"`
-	Role         string   `json:"role"`
-	WorkRoles    []string `json:"workRoles"`
-	AuthVersion  int      `json:"-"`
-	SessionHash  string   `json:"-"`
+	ActionSource   string   `json:"-"`
+	UID            string   `json:"uid"`
+	Username       string   `json:"username"`
+	Name           string   `json:"name"`
+	MemberID       any      `json:"memberId"`
+	Role           string   `json:"role"`
+	WorkRoles      []string `json:"workRoles"`
+	BusinessAccess *bool    `json:"businessAccess,omitempty"`
+	AuthVersion    int      `json:"-"`
+	SessionHash    string   `json:"-"`
 }
 type appError struct {
 	Status  int
@@ -433,11 +434,20 @@ func memberInput(b M) M {
 		fail(400, "颜色不正确")
 	}
 	out := M{"username": username, "name": personName(b["name"]), "role": one(b["role"], "admin", "coordinator", "member", "photographer", "makeup", "assistant"), "active": active, "color": color, "availability": availability(b["availability"])}
-	values := unique(def(b, "workRoles", []any{}), 3, "工作身份")
+	values := unique(def(b, "workRoles", []any{}), 5, "工作身份")
 	for _, value := range values {
-		one(value, "photographer", "makeup", "assistant")
+		one(value, "photographer", "makeup", "assistant", "videographer", "other")
 	}
 	out["workRoles"] = values
+	if value, supplied := b["businessAccess"]; supplied {
+		flag, valid := value.(bool)
+		if !valid {
+			fail(400, "独立业务权限必须为布尔值")
+		}
+		out["businessAccess"] = flag
+	} else {
+		out["businessAccess"] = memberWorks(out, "photographer")
+	}
 
 	return out
 }
@@ -785,11 +795,11 @@ func paymentInput(b M) M {
 func manages(u User) bool    { return u.Role == "admin" || u.Role == "coordinator" }
 func memberID(u User) string { x, _ := u.MemberID.(string); return x }
 func owns(u User, b M) bool {
-	return manages(u) || (userWorks(u, "photographer") && s(b, "photographerId") == memberID(u))
+	return manages(u) || (canRunBusiness(u) && s(b, "photographerId") == memberID(u))
 }
 func assigned(u User, b M) bool {
 	id := memberID(u)
-	return id != "" && (s(b, "makeupArtistId") == id || contains(b["assistantIds"], id))
+	return id != "" && (s(b, "photographerId") == id || s(b, "makeupArtistId") == id || contains(b["assistantIds"], id))
 }
 func requireAdmin(u User) {
 	if u.Role != "admin" {
@@ -815,6 +825,7 @@ func identity(st State, uid, username string, admin bool) User {
 		u.Name = s(m, "name")
 		u.MemberID = m["id"]
 		u.WorkRoles = memberWorkRoles(m)
+		u.BusinessAccess = memberBusinessPermission(m)
 	}
 	if !admin {
 		u.Role = s(m, "role")
@@ -862,8 +873,8 @@ func ensureBooking(st State, b M, u User) {
 	same := prev != nil && s(prev, "photographerId") == s(b, "photographerId") && s(prev, "start") == s(b, "start") && s(prev, "end") == s(b, "end") && s(prev, "kind") == s(b, "kind") && s(prev, "status") != "cancelled" && s(b, "status") != "cancelled"
 	cancelling := prev != nil && s(prev, "photographerId") == s(b, "photographerId") && s(b, "status") == "cancelled"
 	p := find(st.Members, s(b, "photographerId"))
-	if p == nil || (!cancelling && (!yes(p, "active") || !memberWorks(p, "photographer"))) {
-		fail(400, "请选择启用中的摄影师")
+	if p == nil || (!cancelling && (!yes(p, "active") || !memberCanRunBusiness(p) && !same)) {
+		fail(400, "请选择启用且拥有独立业务权限的主导人")
 	}
 	if s(b, "customerId") != "" {
 		c := find(st.Customers, s(b, "customerId"))
@@ -873,31 +884,17 @@ func ensureBooking(st State, b M, u User) {
 	}
 	if s(b, "kind") == "shoot" && s(b, "status") != "cancelled" && !same {
 		if !scheduleCovers(p, s(b, "start"), s(b, "end")) {
-			fail(409, "预约必须完整落在摄影师当天的一个可约时段内，不能跨越休息间隔")
-		}
-	}
-	for _, raw := range arr(b["assistantIds"]) {
-		if !memberWorks(find(st.Members, raw.(string)), "assistant") {
-			fail(400, "请选择具有助理身份的成员")
+			fail(409, "预约必须完整落在主导人员当天的一个可约时段内，不能跨越休息间隔")
 		}
 	}
 	for _, id := range staffIDs(b) {
 		m := find(st.Members, id)
-		role := "assistant"
-		if id == s(b, "makeupArtistId") {
-			role = "makeup"
+		old := prev != nil && containsStrings(staffIDs(prev), id)
+		if m == nil || s(m, "mergedInto") != "" || (!yes(m, "active") && !(old && same)) {
+			fail(400, "请选择启用中的协作人员")
 		}
-		old := prev != nil && (s(prev, "makeupArtistId") == id || contains(prev["assistantIds"], id))
-		if m == nil || !memberWorks(m, role) || (!yes(m, "active") && !(old && same)) {
-			fail(400, "请选择对应角色的启用成员")
-		}
-		if s(b, "status") != "cancelled" {
-			if !(old && same) {
-				if !scheduleCovers(m, s(b, "start"), s(b, "end")) {
-					fail(409, s(m, "name")+" 当天没有覆盖本次拍摄的可约时段")
-				}
-			}
-
+		if s(b, "status") != "cancelled" && !(old && same) && !scheduleCovers(m, s(b, "start"), s(b, "end")) {
+			fail(409, s(m, "name")+" 当天没有覆盖本次工作的可约时段")
 		}
 	}
 	newPersonnelSchedule(st).ensure(b)
@@ -963,7 +960,7 @@ func visibleState(st State, u User) M {
 		}
 	}
 	for _, p := range st.Payments {
-		if manages(u) || (userWorks(u, "photographer") && s(p, "photographerId") == memberID(u)) {
+		if manages(u) || (canRunBusiness(u) && s(p, "photographerId") == memberID(u)) {
 			payments = append(payments, p)
 		}
 	}
@@ -1188,24 +1185,16 @@ func validateBackup(v any) State {
 	bookings := map[string]M{}
 	for _, b := range st.Bookings {
 		p := members[s(b, "photographerId")]
-		if p == nil || !memberWorks(p, "photographer") || (s(b, "customerId") != "" && find(st.Customers, s(b, "customerId")) == nil) {
+		if p == nil || (s(b, "customerId") != "" && find(st.Customers, s(b, "customerId")) == nil) {
 			fail(400, "备份预约关联无效")
 		}
 		bookings[s(b, "id")] = b
-		for _, raw := range arr(b["assistantIds"]) {
-			if !memberWorks(members[raw.(string)], "assistant") {
-				fail(400, "备份助理身份无效")
-			}
-		}
 		for _, id := range staffIDs(b) {
-			role := "assistant"
-			if id == s(b, "makeupArtistId") {
-				role = "makeup"
-			}
-			if members[id] == nil || !memberWorks(members[id], role) {
+			if members[id] == nil {
 				fail(400, "备份协作人员关联无效")
 			}
 		}
+
 	}
 	nets := map[string]int64{}
 	for _, p := range st.Payments {

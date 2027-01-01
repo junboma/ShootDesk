@@ -1,6 +1,6 @@
 import {createAuthorizationState} from './fnos-authorization.js';
 import {dialogSession} from './dialog-session.js';
-import {canShoot} from './people.js';
+import {canRunBusiness} from './people.js';
 import { colorVariables, readableColor } from './payment-methods.js';
 export const paymentMethodName = method => ({wechat:'微信',alipay:'支付宝',unknown:'未记录'})[method] || '未记录';
 export function incomeCents(value, allowEmpty=false) {
@@ -29,12 +29,12 @@ export function incomeLocationStatsHTML(rows,{esc,money}) {
 }
 export function createOptions(page,{financial=true,canBook=true,primary=false}={}) {
  if(!financial)return [];
- const catalog={booking:['拍摄预约','安排拍摄时间与客户','schedule'],income:['摄影打野','逐单记收入，或填写当天总额','dailyIncome'],block:['休息 / 不可约','为自己或团队预留时间','team'],customer:['客户档案','记录联系方式与拍摄需求','customers'],media:['添加客片','关联作品、相册或文件夹','media'],primary:['新增记录','完成当前页面的新增操作',page],photo:['摄影合同','从摄影模板填写合同','contracts'],video:['摄像合同','从摄像模板填写合同','contracts']};
+ const catalog={booking:['拍摄预约','安排拍摄时间与客户','schedule'],income:['零散收入','逐单记收入，或填写当天总额','dailyIncome'],block:['休息 / 不可约','为自己或团队预留时间','team'],customer:['客户档案','记录联系方式与拍摄需求','customers'],media:['添加客片','关联作品、相册或文件夹','media'],primary:['新增记录','完成当前页面的新增操作',page],photo:['摄影合同','从摄影模板填写合同','contracts'],video:['摄像合同','从摄像模板填写合同','contracts']};
  const keys=({schedule:['booking','income','block'],workspace:['booking','income','customer','media'],customers:['customer'],media:['media'],revenue:[],dailyIncome:['income'],contracts:['photo','video'],team:primary?['primary']:[],packages:primary?['primary']:[],settings:[]})[page] || [];
  return keys.filter(key=>canBook || !['booking','block'].includes(key)).map(key=>[key,...catalog[key]]);
 }
 export function dailyIncomeRowsHTML(rows,{esc,money,name}) {
- if(!rows.length)return '<p class="phone-empty">本期还没有打野收入</p>';
+ if(!rows.length)return '<p class="phone-empty">本期还没有零散收入</p>';
  return [...rows].sort((a,b)=>b.date.localeCompare(a.date) || String(a.ownerId).localeCompare(String(b.ownerId))).map(row=>`<article class="income-day-card"><div><strong>${esc(row.date)}</strong><small>${esc(name(row.ownerId))}</small><small class="income-record-location">⌖ ${esc(row.location || '未填地点')}</small></div><div class="income-day-amount"><b>${esc(money(row.amountCents))}</b><small><span class="income-wechat">微信 ${esc(money(row.wechatCents || 0))}</span> · <span class="income-alipay">支付宝 ${esc(money(row.alipayCents || 0))}</span></small></div><div class="income-record-actions"><button type="button" class="link-button" data-income-location="${esc(row.id)}">${row.location?'改地点':'补地点'}</button><button type="button" class="link-button" data-income-edit="${esc(row.id)}">记录 / 更正</button></div></article>`).join('');
 }
 export function incomeEventDescription(event,money){
@@ -70,7 +70,7 @@ export function incomeHistoryHTML(events,{esc,money}){
  }).join('') || '<p class="hint">暂无收入流水</p>';
 }export function incomeDetailHTML(row,{esc,money,name}) {
  const pair=(label,value)=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`;
- return `<section class="income-record-detail"><div class="income-detail-location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><div><small>打野地点</small><h3>${esc(row.location || '未填地点')}</h3></div></div><div class="income-total-card"><span>${esc(row.date)}</span><strong>${esc(money(row.amountCents))}</strong><small>已记录 · 已完成 · 已全款</small></div><dl class="ledger-explanation">${pair('记账成员',name(row.ownerId))}${pair('微信',money(row.wechatCents || 0))}${pair('支付宝',money(row.alipayCents || 0))}</dl><div class="card-actions"><button type="button" class="button primary" data-income-add="${esc(row.id)}">继续记收入</button><button type="button" class="button" data-income-adjust="${esc(row.id)}">更正总额</button><button type="button" class="button" data-income-location="${esc(row.id)}">${row.location?'改地点':'补地点'}</button></div><h3>收入流水</h3><div class="income-event-history">${incomeHistoryHTML(row.events,{esc,money})}</div></section>`;
+ return `<section class="income-record-detail"><div class="income-detail-location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><div><small>零散地点</small><h3>${esc(row.location || '未填地点')}</h3></div></div><div class="income-total-card"><span>${esc(row.date)}</span><strong>${esc(money(row.amountCents))}</strong><small>已记录 · 已完成 · 已全款</small></div><dl class="ledger-explanation">${pair('记账成员',name(row.ownerId))}${pair('微信',money(row.wechatCents || 0))}${pair('支付宝',money(row.alipayCents || 0))}</dl><div class="card-actions"><button type="button" class="button primary" data-income-add="${esc(row.id)}">继续记收入</button><button type="button" class="button" data-income-adjust="${esc(row.id)}">更正总额</button><button type="button" class="button" data-income-location="${esc(row.id)}">${row.location?'改地点':'补地点'}</button></div><h3>收入流水</h3><div class="income-event-history">${incomeHistoryHTML(row.events,{esc,money})}</div></section>`;
 }
 export function createDailyIncome({openEditor,api,getState,today,esc,money,name,render,reload,toast}) {
  let lastMode='entry',lastLocation=null;
@@ -86,7 +86,7 @@ export function createDailyIncome({openEditor,api,getState,today,esc,money,name,
  const color=name=>/^#[0-9a-f]{6}$/i.test(catalog()[name]?.color || '')?catalog()[name].color:'#9a7949';
  const canManage=()=>['admin','coordinator'].includes(getState()?.user?.role);
  function picker(selected=''){
-  return `<section class="income-place-picker"><div class="income-picker-heading"><strong>打野地点 <small>选填</small></strong><button type="button" class="link-button" data-place-manage>${canManage()?'管理':'查看地点'}</button></div><input type="hidden" name="location" value="${esc(selected)}"><div data-place-choices></div><button type="button" class="button small" data-place-create>＋ 添加地点</button></section>`;
+  return `<section class="income-place-picker"><div class="income-picker-heading"><strong>零散地点 <small>选填</small></strong><button type="button" class="link-button" data-place-manage>${canManage()?'管理':'查看地点'}</button></div><input type="hidden" name="location" value="${esc(selected)}"><div data-place-choices></div><button type="button" class="button small" data-place-create>＋ 添加地点</button></section>`;
  }
  function bindPicker(form,onChange=()=>{}){
   const input=form.elements.namedItem('location');if(!input)return;
@@ -96,18 +96,18 @@ export function createDailyIncome({openEditor,api,getState,today,esc,money,name,
  }
  function termDialog(action,name='',after=()=>{}){
   const popup=document.createElement('dialog'),active=dialogSession(popup);popup.className='income-subdialog';
-  const titles={create:'添加打野地点',update:'修改地点',hide:'隐藏地点',restore:'恢复地点'};
+  const titles={create:'添加零散地点',update:'修改地点',hide:'隐藏地点',restore:'恢复地点'};
   popup.innerHTML=`<form><div class="dialog-heading"><h2>${titles[action]}</h2><button type="button" data-cancel>×</button></div><div class="income-subdialog-body">${['hide','restore'].includes(action)?`<div class="income-setting-note"><strong>${esc(name)}</strong><p>仅${action==='hide'?'隐藏':'恢复'}点选入口，历史收入、地点排行和金额保持不变。</p></div>`:`<label class="field">地点名称<input name="target" value="${esc(name)}" maxlength="120" required></label><label class="field">地点颜色<input type="color" name="color" value="${color(name)}"></label><p class="hint">改名同步历史地点，金额不变；不会自动合并同日收入。</p>`}<p data-place-error class="banner error" hidden></p></div><div class="dialog-actions"><button type="button" class="button" data-cancel>取消</button><button type="submit" class="button primary">保存</button></div></form>`;
   document.body.append(popup);popup.addEventListener('close',()=>popup.remove(),{once:true});popup.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>popup.close());
   popup.querySelector('form').onsubmit=async event=>{event.preventDefault();if(!active())return;const data=new FormData(event.target),target=String(data.get('target') || name).trim(),save=popup.querySelector('[type=submit]');save.disabled=true;try{await api('income-places','POST',{action,name:action==='create'?target:name,target,color:data.get('color') || color(name)});if(!active())return;await reload();if(!active())return;popup.close();after(target);}catch(error){if(!active())return;const box=popup.querySelector('[data-place-error]');box.hidden=false;box.textContent=error.message;save.disabled=false;}};popup.showModal();
  }
  function manageTerms(after){
   const popup=document.createElement('dialog');popup.className='income-subdialog';document.body.append(popup);
-  function draw(){popup.innerHTML=`<div class="dialog-heading"><h2>打野地点管理</h2><button type="button" data-cancel>×</button></div><div class="income-subdialog-body"><p class="hint">地点颜色统一用于点选；隐藏后保留所有历史记录。</p>${Object.entries(catalog()).map(([name,row])=>`<div class="place-manager-row"><strong style="color:${readableColor(color(name))}">${esc(name)}${row.archived?'（已隐藏）':''}</strong>${canManage()?`<span><button type="button" class="link-button" data-term="update" data-name="${esc(name)}">修改</button><button type="button" class="link-button" data-term="${row.archived?'restore':'hide'}" data-name="${esc(name)}">${row.archived?'恢复':'隐藏'}</button></span>`:''}</div>`).join('') || '<p class="hint">暂无地点，点击添加开始。</p>'}</div>`;popup.querySelector('[data-cancel]').onclick=()=>popup.close();popup.querySelectorAll('[data-term]').forEach(button=>button.onclick=()=>termDialog(button.dataset.term,button.dataset.name,()=>{draw();after();}));}
+  function draw(){popup.innerHTML=`<div class="dialog-heading"><h2>零散地点管理</h2><button type="button" data-cancel>×</button></div><div class="income-subdialog-body"><p class="hint">地点颜色统一用于点选；隐藏后保留所有历史记录。</p>${Object.entries(catalog()).map(([name,row])=>`<div class="place-manager-row"><strong style="color:${readableColor(color(name))}">${esc(name)}${row.archived?'（已隐藏）':''}</strong>${canManage()?`<span><button type="button" class="link-button" data-term="update" data-name="${esc(name)}">修改</button><button type="button" class="link-button" data-term="${row.archived?'restore':'hide'}" data-name="${esc(name)}">${row.archived?'恢复':'隐藏'}</button></span>`:''}</div>`).join('') || '<p class="hint">暂无地点，点击添加开始。</p>'}</div>`;popup.querySelector('[data-cancel]').onclick=()=>popup.close();popup.querySelectorAll('[data-term]').forEach(button=>button.onclick=()=>termDialog(button.dataset.term,button.dataset.name,()=>{draw();after();}));}
   popup.addEventListener('close',()=>popup.remove(),{once:true});draw();popup.showModal();
  }
  function edit(existing=null,initialMode=null){
-  if(!canShoot(getState()?.user))return;
+  if(!canRunBusiness(getState()?.user))return;
   const owner=existing?.ownerId || getState().user.memberId || 'administration';
   let mode=initialMode || lastMode,requestId=createAuthorizationState();
   const places=[...new Set(rows().map(row=>row.location).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
@@ -115,7 +115,7 @@ export function createDailyIncome({openEditor,api,getState,today,esc,money,name,
   const initialLocation=existing?existing.location || '':lastLocation ?? recent?.location ?? '';
   const known=new Map(rows().filter(row=>row.ownerId===owner).map(row=>[incomeRecordKey(row.date,row.location),structuredClone(row)]));
   const moneyInput=(key,placeholder,required=false)=>`<input name="${key}" type="text" inputmode="decimal" placeholder="${placeholder}" ${required?'required':''}>`;
-  openEditor('摄影打野 · 记收入',`<div class="income-editor"><div class="income-editor-lead"><span>${esc(name(owner))}</span><p>只记收入，轻装出发。</p></div><label class="field">收入日期<input name="date" type="date" value="${esc(existing?.date || today())}" min="2000-01-01" max="${esc(today())}" required></label>${picker(initialLocation)}<div class="segmented income-mode" role="group" aria-label="填写方式"><button type="button" data-income-mode="entry">逐单记</button><button type="button" data-income-mode="total">记日总额</button></div><section data-income-entry><label class="field">收款方式<select name="entryMethod"><option value="wechat">微信</option><option value="alipay">支付宝</option></select></label><label class="field income-amount">本单收入（元）${moneyInput('entryAmount','0.00',true)}</label></section><section data-income-total hidden><label class="field income-wechat">微信总收入（元）${moneyInput('wechatAmount','没有可留空')}</label><label class="field income-alipay">支付宝总收入（元）${moneyInput('alipayAmount','没有可留空')}</label><div class="income-total-preview">当天合计 <strong data-income-sum>¥0.00</strong></div></section><p class="hint" data-income-rule></p><details class="income-event-history"><summary>查看当天登记记录</summary><div data-income-events></div></details></div>`,async data=>{
+  openEditor('零散收入 · 记收入',`<div class="income-editor"><div class="income-editor-lead"><span>${esc(name(owner))}</span><p>只记收入，轻装出发。</p></div><label class="field">收入日期<input name="date" type="date" value="${esc(existing?.date || today())}" min="2000-01-01" max="${esc(today())}" required></label>${picker(initialLocation)}<div class="segmented income-mode" role="group" aria-label="填写方式"><button type="button" data-income-mode="entry">逐单记</button><button type="button" data-income-mode="total">记日总额</button></div><section data-income-entry><label class="field">收款方式<select name="entryMethod"><option value="wechat">微信</option><option value="alipay">支付宝</option></select></label><label class="field income-amount">本单收入（元）${moneyInput('entryAmount','0.00',true)}</label></section><section data-income-total hidden><label class="field income-wechat">微信总收入（元）${moneyInput('wechatAmount','没有可留空')}</label><label class="field income-alipay">支付宝总收入（元）${moneyInput('alipayAmount','没有可留空')}</label><div class="income-total-preview">当天合计 <strong data-income-sum>¥0.00</strong></div></section><p class="hint" data-income-rule></p><details class="income-event-history"><summary>查看当天登记记录</summary><div data-income-events></div></details></div>`,async data=>{
    const day=String(data.get('date')),location=String(data.get('location') || '').trim(),record=known.get(incomeRecordKey(day,location));
    let wx=0,ali=0;
    if(mode==='entry'){
@@ -165,14 +165,14 @@ export function createDailyIncome({openEditor,api,getState,today,esc,money,name,
    const entry=incomeCalendarEntries([row]).find(entry=>entry.eventId===target.dataset.incomeEvent);if(!entry)return;
    openEditor('修改这笔收入',`<div class="income-setting-note"><span>${esc(row.date)}</span><strong>${esc(money(entry.amountCents))}</strong><p>仅修改所选流水，其他流水不变；当天合计随金额差额更新。</p></div>${picker(row.location || '')}<div class="form-grid"><label class="field income-wechat">微信（元）<input name="wechat" inputmode="decimal" value="${(entry.wechatCents/100).toFixed(2)}" required></label><label class="field income-alipay">支付宝（元）<input name="alipay" inputmode="decimal" value="${(entry.alipayCents/100).toFixed(2)}" required></label></div>`,async data=>{await api('daily-income/'+row.id,'POST',{action:'edit-event',location:String(data.get('location') || '').trim(),targetUpdatedAt:rows().find(other=>other.ownerId===row.ownerId&&other.date===row.date&&(other.location || '')===String(data.get('location') || '').trim())?.updatedAt || '',eventId:entry.eventId,expectedUpdatedAt:row.updatedAt,wechatCents:incomeCents(data.get('wechat')),alipayCents:incomeCents(data.get('alipay'))});});bindPicker(document.querySelector('#editor-form'));return;
   }
-  if(target.dataset.incomeView){openEditor('摄影打野 · 收入详情',incomeDetailHTML(row,{esc,money,name}),null,'',true);return;}
+  if(target.dataset.incomeView){openEditor('零散收入 · 收入详情',incomeDetailHTML(row,{esc,money,name}),null,'',true);return;}
   if(target.dataset.incomeAdd || target.dataset.incomeAdjust){edit(row,target.dataset.incomeAdjust?'total':'entry');return;}
   if(target.dataset.incomeLocation){
-   if(!canShoot(getState()?.user))return;
+   if(!canRunBusiness(getState()?.user))return;
    const places=[...new Set(rows().map(row=>row.location).filter(Boolean))];
    const candidates=structuredClone(rows());
    const conflict=location=>candidates.find(other=>other.id!==row.id && other.ownerId===row.ownerId && other.date===row.date && (other.location || '')===location);
-   openEditor('设置打野地点',`<div class="income-location-settings"><div class="income-setting-note"><span>${esc(row.date)} · ${esc(name(row.ownerId))}</span><strong>${esc(money(row.amountCents))}</strong><p>仅改到空地点时，收入金额保持不变。</p></div>${picker(row.location || '')}<div data-location-conflict></div></div>`,async data=>{
+   openEditor('设置零散地点',`<div class="income-location-settings"><div class="income-setting-note"><span>${esc(row.date)} · ${esc(name(row.ownerId))}</span><strong>${esc(money(row.amountCents))}</strong><p>仅改到空地点时，收入金额保持不变。</p></div>${picker(row.location || '')}<div data-location-conflict></div></div>`,async data=>{
     const location=String(data.get('location') || '').trim(),target=conflict(location),payload={action:'set-location',location,expectedUpdatedAt:row.updatedAt};
     if(target){const resolution=data.get('resolution');if(!['sum','duplicate'].includes(resolution))throw Error('请先选择两笔相加，或重复记录仅保留一份');if(!data.has('confirmed'))throw Error('请勾选确认核对结果');Object.assign(payload,{resolution,confirmed:true,targetId:target.id,targetUpdatedAt:target.updatedAt});}
     await api('daily-income/'+row.id,'POST',payload);

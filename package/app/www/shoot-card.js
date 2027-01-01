@@ -1,11 +1,11 @@
 // Shared information layout; caller supplies the already-authorized customer.
 export function shootCrew(booking,name){
  const rows=[];
- if(booking.photographerId)rows.push(['摄影',name(booking.photographerId)]);
+ if(booking.photographerId)rows.push(['主导',name(booking.photographerId)]);
  if(booking.kind!=='block'){
   if(booking.makeupArtistId)rows.push(['化妆',name(booking.makeupArtistId)]);
   const assistants=[...new Set(booking.assistantIds||[])];
-  if(assistants.length)rows.push(['助理',assistants.map(name).join('、')]);
+  if(assistants.length)rows.push(['协作',assistants.map(name).join('、')]);
  }
  return rows;
 }

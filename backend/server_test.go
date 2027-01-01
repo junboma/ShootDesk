@@ -201,7 +201,7 @@ func TestBookingOwnershipAndReassignment(t *testing.T) {
 	f.status(f.req("alice", "bookings", "POST", f.booking("bob", nil), nil), 403)
 	f.status(f.req("alice", route, "PATCH", f.booking("alice", M{"start": "2026-12-23T13:00", "end": "2026-12-23T14:00"}), nil), 200)
 	f.status(f.req("reception", route, "PATCH", f.booking("bob", nil), nil), 200)
-	f.status(f.req("admin", "members/"+f.ids["bob"], "PATCH", memberData("bob", "assistant"), nil), 409)
+	f.status(f.req("admin", "members/"+f.ids["bob"], "PATCH", memberData("bob", "assistant"), nil), 200)
 }
 func TestConflictsBlocksCancellationAndAdjacency(t *testing.T) {
 	f := newFixture(t)
@@ -416,7 +416,7 @@ func TestPaymentsRevenueScopesAndCancellation(t *testing.T) {
 	eq(t, len(arr(own.body["rows"])), 1)
 	eq(t, n(obj(own.body["total"]), "netCents"), 64900)
 	eq(t, len(arr(f.req("bob", "state", "GET", nil, nil).body["payments"])), 1)
-	f.status(f.req("alice", "payments", "POST", pay(aid, "receipt", "2026-12-23", 1), nil), 403)
+	f.status(f.req("bob", "payments", "POST", pay(aid, "receipt", "2026-12-23", 1), nil), 403)
 	for _, amount := range []any{0, -1, 0.1, 100000001} {
 		f.status(f.req("admin", "payments", "POST", merge(pay(aid, "receipt", "2026-12-23", 1), M{"amountCents": amount}), nil), 400)
 	}
@@ -462,7 +462,7 @@ func TestMakeupAssistantTasksAndConflicts(t *testing.T) {
 	}
 	f.status(f.req("admin", "bookings", "POST", f.booking("bob", M{"makeupArtistId": f.ids["makeup"]}), nil), 409)
 	f.status(f.req("admin", "bookings", "POST", f.booking("bob", M{"assistantIds": []any{f.ids["assistant"]}}), nil), 409)
-	f.status(f.req("admin", "bookings", "POST", f.booking("bob", M{"makeupArtistId": f.ids["assistant"]}), nil), 400)
+	f.status(f.req("admin", "bookings", "POST", f.booking("bob", M{"makeupArtistId": f.ids["assistant"]}), nil), 409)
 	f.status(f.req("admin", "bookings/"+s(b.body, "id"), "PATCH", f.booking("alice", merge(fields, M{"status": "cancelled"})), nil), 200)
 	f.status(f.req("admin", "bookings", "POST", f.booking("bob", fields), nil), 200)
 }

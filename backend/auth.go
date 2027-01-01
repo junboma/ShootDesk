@@ -91,7 +91,7 @@ func accountIdentity(st State, id, username, uid string, version int) User {
 	if m == nil || !yes(m, "active") {
 		fail(401, "账号已停用或人员不存在，请联系管理员")
 	}
-	return User{UID: uid, Username: username, Name: s(m, "name"), MemberID: id, Role: s(m, "role"), WorkRoles: memberWorkRoles(m), AuthVersion: version}
+	return User{UID: uid, Username: username, Name: s(m, "name"), MemberID: id, Role: s(m, "role"), WorkRoles: memberWorkRoles(m), BusinessAccess: memberBusinessPermission(m), AuthVersion: version}
 }
 func (a *App) accountUser(st State, r *http.Request) User {
 	cookie, e := r.Cookie(sessionCookie)
@@ -196,7 +196,7 @@ func (a *App) authEndpoint(w http.ResponseWriter, r *http.Request, route string,
 				fail(409, "管理员已创建，请登录")
 			}
 			now := time.Now().UTC().Format(time.RFC3339Nano)
-			m := merge(memberInput(M{"username": "person_" + id, "name": name, "role": "admin", "active": true, "availability": M{"mode": "dates"}}), M{"id": id, "createdAt": now, "updatedAt": now})
+			m := merge(memberInput(M{"username": "person_" + id, "name": name, "role": "admin", "active": true, "businessAccess": true, "workRoles": def(b, "workRoles", []any{}), "availability": M{"mode": "dates"}}), M{"id": id, "createdAt": now, "updatedAt": now})
 			draft.Members = append(draft.Members, m)
 			_, err := tx.Exec("INSERT INTO app_accounts(member_id,username,password_hash) VALUES(?,?,?)", id, username, encoded)
 			must(err)

@@ -17,6 +17,13 @@ function harness(t,role='coordinator'){
 test('协作中心显示正式状态、申请与任务，转义文本并按角色显示管理动作',async t=>{
  const h=harness(t);await h.center.center();const html=h.editors.at(-1)[1];assert.match(html,/协作服务<strong>已开启/);assert.match(html,/确认预约/);assert.match(html,/客户指定人员/);assert.match(html,/&lt;客户拍摄>/);assert.doesNotMatch(html,/<客户拍摄>|<script>/);
 });
+
+test('化妆主导人使用同一协作流程，不获得管理员绑定和投递记录入口',async t=>{
+ const h=harness(t,'member');Object.assign(h.state.user,{workRoles:['makeup'],businessAccess:true});h.state.bookings[0].photographerId='me';
+ await h.center.center();const html=h.editors.at(-1)[1];
+ assert.match(html,/data-staff="new"/);assert.match(html,/data-staff="reschedule"/);assert.match(html,/data-staff="request-approve"/);
+ assert.doesNotMatch(html,/data-staff="invite-code"|data-staff="job-filter"/);
+});
 test('网页预约申请先保存草稿，稳定提交编号不因重复保存改变',async t=>{
  const h=harness(t);await h.center.center();await h.click('new');const save=h.editors.at(-1)[2];const data=new FormData();for(const [key,value] of Object.entries({title:'测试',photographerId:'me',start:'2026-12-31T09:00',end:'2026-12-31T10:00',responsibleId:'me',approverId:'me'}))data.set(key,value);
  await save(data);await save(data);const writes=h.calls.filter(c=>c.method==='POST');assert.equal(writes[0].payload.action,'request-draft');assert.ok(writes[0].payload.requestId);assert.equal(writes[0].payload.requestId,writes[1].payload.requestId);assert.deepEqual(writes[0].payload.booking.assistantIds,[]);

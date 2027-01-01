@@ -32,7 +32,7 @@ func TestStaffMenuEventUsesVerifiedCommandPath(t *testing.T) {
 	dispatch(event("forbidden-menu", "lf_manage", cfg.TenantKey))
 	f.app.staffProcessInbox()
 	must(f.store.db.QueryRow("SELECT status FROM app_staff_inbox WHERE id='forbidden-menu'").Scan(&status))
-	eq(t, status, "failed")
+	eq(t, status, "done")
 }
 
 func TestFirstCompleteFeishuConfigAutoStartsButHonorsStop(t *testing.T) {

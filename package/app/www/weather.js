@@ -100,7 +100,7 @@ export function createWeather({ api, getState, esc, today, openEditor, field, in
   function manageRecords(offset = 0) {
     const records = Object.values(getState()?.settings?.weatherRecords || {}).sort((a,b) => b.date.localeCompare(a.date) || a.city.localeCompare(b.city));
     offset = Math.max(0, Math.min(offset, Math.max(0, Math.floor((records.length - 1) / 20) * 20)));
-    openEditor('天气记录', `<p class="hint">共 ${records.length} 条；按日期从新到旧。摄影师仅可删除本人记录。</p>${records.slice(offset,offset+20).map(r => `<article class="card"><strong>${esc(r.date)} · ${esc(r.cityName || r.city)}</strong><p class="preserve">${esc(r.summary)}</p>${canEditRecord(r) ? `<button type="button" class="button small" data-weather-delete="${esc(r.date)}" data-record-city="${esc(r.city)}" data-record-city-name="${esc(r.cityName || r.city)}">删除记录</button>` : ''}</article>`).join('') || '<p>暂无天气记录。</p>'}<div class="card-actions">${offset > 0 ? `<button type="button" class="button" data-weather-manage="${offset-20}">上一页</button>` : ''}${offset+20 < records.length ? `<button type="button" class="button" data-weather-manage="${offset+20}">下一页</button>` : ''}</div>`, null, '', true);
+    openEditor('天气记录', `<p class="hint">共 ${records.length} 条；按日期从新到旧。独立业务成员仅可删除本人记录。</p>${records.slice(offset,offset+20).map(r => `<article class="card"><strong>${esc(r.date)} · ${esc(r.cityName || r.city)}</strong><p class="preserve">${esc(r.summary)}</p>${canEditRecord(r) ? `<button type="button" class="button small" data-weather-delete="${esc(r.date)}" data-record-city="${esc(r.city)}" data-record-city-name="${esc(r.cityName || r.city)}">删除记录</button>` : ''}</article>`).join('') || '<p>暂无天气记录。</p>'}<div class="card-actions">${offset > 0 ? `<button type="button" class="button" data-weather-manage="${offset-20}">上一页</button>` : ''}${offset+20 < records.length ? `<button type="button" class="button" data-weather-manage="${offset+20}">下一页</button>` : ''}</div>`, null, '', true);
   }
   function configure() {
     openEditor('配置天气与地点搜索', `<p class="hint">使用高德开放平台的 Web 服务 Key，按需开通天气查询、行政区域查询和地点搜索权限。天气与地点搜索共用此服务端Key，与地图显示的Web端JS Key分开。数据来自城市气象报告，不是拍摄点实测。</p><p><a href="https://console.amap.com/dev/key/app" target="_blank" rel="noopener noreferrer">前往高德控制台申请 Web 服务 Key ↗</a></p><div class="form-grid">${field('Web 服务 Key', input('weatherKey', getState()?.weatherKey || '', 'text', 'autocomplete="off" maxlength="128"'), true, '显示已保存原值，仅管理员可查看；留空保留现有 Key，不进入通知和业务备份。')}<label class="staff-choice full"><input type="checkbox" name="clearWeatherKey" value="1">清除Web服务Key（在线天气和地点搜索均停用）</label></div>`, async data => {
@@ -149,7 +149,7 @@ export function createWeather({ api, getState, esc, today, openEditor, field, in
       }
       if (el.hasAttribute('data-weather-delete') && (city || el.dataset.recordCity) && canRecord()) {
         const day = el.dataset.weatherDelete, selectedCity = el.dataset.recordCity ? {adcode:el.dataset.recordCity, name:el.dataset.recordCityName} : {...city};
-        openEditor('删除天气记录', `<p>将删除 ${esc(day)} · ${esc(selectedCity.name)} 的手动天气记录。请先确认已备份；摄影师仅可删除本人记录。</p>`, async form => {
+        openEditor('删除天气记录', `<p>将删除 ${esc(day)} · ${esc(selectedCity.name)} 的手动天气记录。请先确认已备份；独立业务成员仅可删除本人记录。</p>`, async form => {
           await api('weather-record/delete', 'POST', {date:day, city:selectedCity.adcode, confirm:day});
         }); return;
       }

@@ -9,7 +9,7 @@ import (
 const dailyIncomeSchema = `CREATE TABLE IF NOT EXISTS dailyIncome(id TEXT PRIMARY KEY,position INTEGER NOT NULL,payload TEXT NOT NULL CHECK(json_valid(payload)),owner_id TEXT GENERATED ALWAYS AS (json_extract(payload,'$.ownerId')) STORED NOT NULL,occurred_on TEXT GENERATED ALWAYS AS (json_extract(payload,'$.date')) STORED NOT NULL,location_name TEXT GENERATED ALWAYS AS (coalesce(json_extract(payload,'$.location'),'')) STORED NOT NULL,amount_cents INTEGER GENERATED ALWAYS AS (json_extract(payload,'$.amountCents')) STORED NOT NULL CHECK(amount_cents>=0),UNIQUE(owner_id,occurred_on,location_name),CHECK(id=json_extract(payload,'$.id')))`
 
 func dailyIncomeAccess(u User, row M) bool {
-	return manages(u) || (userWorks(u, "photographer") && s(row, "ownerId") == memberID(u))
+	return manages(u) || (canRunBusiness(u) && s(row, "ownerId") == memberID(u))
 }
 
 // Replay entry and total events. A daily total resets the balance; later entries
@@ -62,7 +62,7 @@ func dailyIncomeInput(raw M) M {
 }
 
 func dailyIncomeMutation(st *State, u User, method, id string, raw M) string {
-	if !manages(u) && !userWorks(u, "photographer") {
+	if !manages(u) && !canRunBusiness(u) {
 		fail(403, "当前角色无权登记摄影打野收入")
 	}
 	if method == "POST" && id != "" && s(raw, "action") == "edit-event" {
@@ -246,7 +246,7 @@ func dailyIncomeMutation(st *State, u User, method, id string, raw M) string {
 	}
 	if owner != "administration" {
 		member := item(st.Members, owner)
-		if !memberFinancial(member) {
+		if !memberCanRunBusiness(member) {
 			fail(400, "请选择具有经营记账权限的成员")
 		}
 	}
