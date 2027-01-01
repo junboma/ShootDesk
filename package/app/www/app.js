@@ -151,12 +151,13 @@ function render() {
   $('#page-title').textContent = viewNames[page];
   $('#page-subtitle').textContent = subtitles[page];
   const primary = $('#primary-action'); primary.hidden = false; primary.disabled = false;
+  $('#calendar-income-action').hidden = page!=='schedule'||!canShoot(state.user);
   const actions = { schedule: ['＋ 新建预约', () => bookingEditor()], customers: ['＋ 添加客户', () => customerEditor()], media: ['＋ 添加客片', () => mediaEditor()], team: ['＋ 添加人员', () => memberEditor()], packages: [manager() ? '＋ 添加套餐' : '导出套餐图片', () => manager() ? features.packageEditor() : features.exportAllPackages()] };
   if (actions[page]) {
     primary.textContent = actions[page][0]; primary.onclick = actions[page][1];
     primary.hidden = (page === 'team' && !admin()) || (page === 'media' && staff);
     primary.disabled = page === 'schedule' && (!canSchedule() || !photographers().some(p => p.active));
-  } else if(page==='revenue'){primary.textContent='＋ 记打野收入';primary.onclick=()=>dailyIncome.edit();}else primary.hidden = true;
+  } else primary.hidden = true;
   $('#mobile-title').textContent = ({schedule:'档期',customers:'客户',media:'客片'})[page] || viewNames[page];
   $('#mobile-subtitle').textContent = page === 'schedule' ? '拍摄档期 · 工作室日程' : '拍摄档期 · ' + roleLabel(state.user);
   $('#mobile-avatar').textContent = state.user.name.slice(0, 1);

@@ -102,11 +102,11 @@ try{
  }
  for(const kind of ['income-place','contract-template','contract-field','contract-preview','picker','discard']){
   const page=await fresh();
-  if(kind==='income-place')await page.locator('.sidebar [data-nav=revenue]').click();
+  if(kind==='income-place')await page.locator('.sidebar [data-nav=schedule]').click();
   else if(kind.startsWith('contract')){await page.locator('.sidebar [data-nav=workspace]').click();await page.locator('#content [data-nav=contracts]').click();}
   else await page.locator('.sidebar [data-nav=team]').click();
   const expired=arm('/api/state','a',401);await page.locator('#refresh').click();await expired.pending;
-  if(kind==='income-place'){await page.locator('#primary-action').click();await page.locator('[data-place-create]').click();await page.locator('.income-subdialog [name=target]').fill('旧账号地点');}
+  if(kind==='income-place'){await page.locator('#calendar-income-action').click();await page.locator('[data-place-create]').click();await page.locator('.income-subdialog [name=target]').fill('旧账号地点');}
   else if(kind.startsWith('contract')){
    await page.locator('[data-contract-new=photo]').click();
    await page.locator(kind==='contract-template'?'[data-contract-save-template]':kind==='contract-preview'?'[data-contract-draft-preview]':'[data-contract-field=partyA]').first().click();
@@ -125,8 +125,8 @@ try{
  // Direct popup failures keep the original fields for retry. A 401 on that
  // retry closes it before the async catch can repaint detached old content.
  for(const kind of ['income-place','contract-template']){
-  const page=await fresh();if(kind==='income-place')await page.locator('.sidebar [data-nav=revenue]').click();else {await page.locator('.sidebar [data-nav=workspace]').click();await page.locator('#content [data-nav=contracts]').click();}
-  if(kind==='income-place'){await page.locator('#primary-action').click();await page.locator('[data-place-create]').click();await page.locator('.income-subdialog [name=target]').fill('可重试地点');}
+  const page=await fresh();if(kind==='income-place')await page.locator('.sidebar [data-nav=schedule]').click();else {await page.locator('.sidebar [data-nav=workspace]').click();await page.locator('#content [data-nav=contracts]').click();}
+  if(kind==='income-place'){await page.locator('#calendar-income-action').click();await page.locator('[data-place-create]').click();await page.locator('.income-subdialog [name=target]').fill('可重试地点');}
   else {await page.locator('[data-contract-new=photo]').click();await page.locator('[data-contract-save-template]').click();}
   const selector=kind==='income-place'?'.income-subdialog':'.contract-small-dialog',route=kind==='income-place'?'/api/income-places':'/api/contractTemplates';
   const failed=arm(route,'a',500);await page.locator(selector+' [type=submit]').click();await failed.pending;await release(page,failed);
@@ -139,9 +139,9 @@ try{
  // Closing an income merge confirmation during invalidation must resolve as
  // cancellation, without resuming an old POST under the next identity.
  {
-  const page=await fresh();await page.locator('.sidebar [data-nav=revenue]').click();
+  const page=await fresh();await page.locator('.sidebar [data-nav=schedule]').click();
   const expired=arm('/api/state','a',401);await page.locator('#refresh').click();await expired.pending;
-  await page.locator('#primary-action').click();await page.locator('[name=entryAmount]').fill('10');await page.locator('#save').click();await page.locator('[data-merge]').waitFor();
+  await page.locator('#calendar-income-action').click();await page.locator('[name=entryAmount]').fill('10');await page.locator('#save').click();await page.locator('[data-merge]').waitFor();
   await release(page,expired);await page.locator('.auth-screen [name=username]').waitFor();await login(page);await page.locator('#account-name').filter({hasText:'新账号姓名'}).waitFor({state:'attached'});
   assert.equal(await page.locator('dialog[open]').count(),0);assert.equal(requests.filter(r=>r.route==='/api/daily-income').length,0);await page.close();results.push({incomeConfirmationInvalidated:true});
  }

@@ -43,7 +43,7 @@ test('打野筛选保留地点排行、归零记录和原编辑动作，隐藏�
  const teamRows=[{name:'混合团队汇总',netCents:99999,costCents:99999}];
  const all=ledgerHTML({...props,teamRows});assert.ok(all.includes('混合团队汇总'));
  const daily=ledgerHTML({...props,scope:'daily',teamRows});
- for(const text of ['地点收入排行','每日记录','归零地点','data-income-edit="zero"','data-income-location="zero"','data-income-new','¥70.00'])assert.ok(daily.includes(text),text);
+ for(const text of ['地点收入排行','每日记录','归零地点','data-income-edit="zero"','data-income-location="zero"','¥70.00'])assert.ok(daily.includes(text),text);
  assert.ok(!daily.includes('混合团队汇总'));assert.ok(!daily.includes('data-booking='));assert.ok(!daily.includes('data-ledger-tab='));assert.ok(!daily.includes('跨年地点'));
  const projects=ledgerHTML({...props,scope:'projects',teamRows});assert.ok(!projects.includes('混合团队汇总'));assert.ok(!projects.includes('data-income-edit='));
  const year=ledgerHTML({...props,from:'2026-01-01',mode:'year',scope:'daily'});

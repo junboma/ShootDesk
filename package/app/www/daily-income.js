@@ -1,3 +1,4 @@
+import {createAuthorizationState} from './fnos-authorization.js';
 import {dialogSession} from './dialog-session.js';
 import {canShoot} from './people.js';
 import { colorVariables, readableColor } from './payment-methods.js';
@@ -29,7 +30,7 @@ export function incomeLocationStatsHTML(rows,{esc,money}) {
 export function createOptions(page,{financial=true,canBook=true,primary=false}={}) {
  if(!financial)return [];
  const catalog={booking:['拍摄预约','安排拍摄时间与客户','schedule'],income:['摄影打野','逐单记收入，或填写当天总额','dailyIncome'],block:['休息 / 不可约','为自己或团队预留时间','team'],customer:['客户档案','记录联系方式与拍摄需求','customers'],media:['添加客片','关联作品、相册或文件夹','media'],primary:['新增记录','完成当前页面的新增操作',page],photo:['摄影合同','从摄影模板填写合同','contracts'],video:['摄像合同','从摄像模板填写合同','contracts']};
- const keys=({schedule:['booking','income','block'],workspace:['booking','income','customer','media'],customers:['customer'],media:['media'],revenue:['income'],dailyIncome:['income'],contracts:['photo','video'],team:primary?['primary']:[],packages:primary?['primary']:[],settings:[]})[page] || [];
+ const keys=({schedule:['booking','income','block'],workspace:['booking','income','customer','media'],customers:['customer'],media:['media'],revenue:[],dailyIncome:['income'],contracts:['photo','video'],team:primary?['primary']:[],packages:primary?['primary']:[],settings:[]})[page] || [];
  return keys.filter(key=>canBook || !['booking','block'].includes(key)).map(key=>[key,...catalog[key]]);
 }
 export function dailyIncomeRowsHTML(rows,{esc,money,name}) {
@@ -108,7 +109,7 @@ export function createDailyIncome({openEditor,api,getState,today,esc,money,name,
  function edit(existing=null,initialMode=null){
   if(!canShoot(getState()?.user))return;
   const owner=existing?.ownerId || getState().user.memberId || 'administration';
-  let mode=initialMode || lastMode,requestId=crypto.randomUUID();
+  let mode=initialMode || lastMode,requestId=createAuthorizationState();
   const places=[...new Set(rows().map(row=>row.location).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
   const recent=[...rows()].filter(row=>row.ownerId===owner).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
   const initialLocation=existing?existing.location || '':lastLocation ?? recent?.location ?? '';

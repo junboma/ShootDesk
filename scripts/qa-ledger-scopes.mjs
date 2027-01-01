@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{
  if(route.startsWith('/api/')){
   res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
   if(route==='/api/daily-income'&&req.method==='POST'){
-   let raw='';req.on('data',chunk=>raw+=chunk);req.on('end',()=>{const body=JSON.parse(raw);writes.push(body);const row=daily.find(row=>row.ownerId===body.ownerId&&row.date===body.date&&row.location===body.location);assert.ok(row);assert.equal(body.action,'total');Object.assign(row,{wechatCents:body.wechatCents,alipayCents:body.alipayCents,amountCents:body.wechatCents+body.alipayCents,updatedAt:'v2'});row.events.push({id:'new-total',action:'total',wechatCents:body.wechatCents,alipayCents:body.alipayCents});revision++;res.end(JSON.stringify({revision}));});return;
+   let raw='';req.on('data',chunk=>raw+=chunk);req.on('end',()=>{const body=JSON.parse(raw);writes.push(body);let row=daily.find(row=>row.ownerId===body.ownerId&&row.date===body.date&&row.location===body.location);if(body.action==='entry'){if(!row){row={id:'new-entry',ownerId:body.ownerId,date:body.date,location:body.location,wechatCents:0,alipayCents:0,amountCents:0,events:[]};daily.push(row);}row.wechatCents+=body.wechatCents;row.alipayCents+=body.alipayCents;row.amountCents=row.wechatCents+row.alipayCents;row.updatedAt='new-version';row.events.push({id:'new-event',action:'entry',wechatCents:body.wechatCents,alipayCents:body.alipayCents});assert.match(body.requestId,/^[a-f0-9]{32}$/);revision++;res.end(JSON.stringify({revision}));return;}assert.ok(row);assert.equal(body.action,'total');Object.assign(row,{wechatCents:body.wechatCents,alipayCents:body.alipayCents,amountCents:body.wechatCents+body.alipayCents,updatedAt:'v2'});row.events.push({id:'new-total',action:'total',wechatCents:body.wechatCents,alipayCents:body.alipayCents});revision++;res.end(JSON.stringify({revision}));});return;
   }
   if(route==='/api/state'){stateReads++;return res.end(JSON.stringify(state()));}
   if(route==='/api/revision')return res.end(JSON.stringify({revision}));
@@ -35,12 +35,19 @@ try{
  for(const currentRole of ['admin','photographer'])for(const width of [320,390,768,1280]){
   role=currentRole;reset();const page=await browser.newPage({viewport:{width,height:950}});page.on('pageerror',error=>errors.push(error.message));
   const nav=view=>page.locator(`.sidebar [data-nav="${view}"]`).evaluate(button=>button.click());
+  await page.addInitScript(()=>Object.defineProperty(Crypto.prototype,'randomUUID',{value:undefined,configurable:true}));
   await page.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await page.locator('#profile .avatar').waitFor({state:'attached'});
   await nav('workspace');
   for(const target of ['schedule','customers','media','dailyIncome'])assert.equal(await page.locator(`.workbench [data-nav="${target}"]`).count(),0);
   for(const target of ['schedule','customers','media'])assert.equal(await page.locator(`#mobile-nav [data-nav="${target}"]`).count(),1);
   const business=page.locator('[data-tool-group]').filter({has:page.locator('h3',{hasText:/^经营$/})});assert.equal(await business.locator('[data-nav="packages"]').count(),1);assert.equal(await business.locator('[data-nav="revenue"]').count(),1);
-  await nav('revenue');await page.locator('.ledger-scope').waitFor();
+  await nav('schedule');
+  if(await page.locator('#calendar-income-action').isVisible()){
+   const boxes=await page.locator('#calendar-income-action,#primary-action').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top));assert.ok(Math.abs(boxes[0]-boxes[1])<2,'calendar actions should align');await page.locator('#calendar-income-action').click();
+  }else{await page.locator('#mobile-create').click();await page.locator('[data-mobile-create="income"]').click();}
+  await page.locator('#dialog-title').filter({hasText:'摄影打野 · 记收入'}).waitFor();
+  if(role==='admin'&&width===1280){await page.locator('[name=entryAmount]').fill('12.50');await page.locator('#save').click();await page.waitForFunction(()=>!document.querySelector('#editor').open);assert.equal(writes[0].wechatCents,1250);}else await page.locator('#editor').evaluate(el=>el.close());
+  await nav('revenue');await page.locator('.ledger-scope').waitFor();assert.equal(await page.locator('#primary-action').isVisible(),false);assert.equal(await page.locator('#content [data-income-new]').count(),0);
   await page.locator('#revenue-month').evaluate(el=>{el.value='2026-12';el.dispatchEvent(new Event('change',{bubbles:true}));});await page.waitForFunction(()=>document.querySelector('.revenue-period-range')?.textContent.includes('2026-12-01'));
   assert.equal(await page.locator('.ledger-main-number').textContent(),role==='admin'?'¥340.00':'¥140.00');
   const before={stateReads,revenueReads};
@@ -56,14 +63,14 @@ try{
   await page.locator('[data-ledger-open-month="2026-12"]').click();await page.locator('#revenue-month').waitFor({state:'attached'});assert.equal(await page.locator('[data-ledger-scope=daily]').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('#income-month,#income-year,[data-income-period]').count(),0,'separate income period controls survived');
   if(role==='admin'&&width===1280){
-   await page.locator('[data-income-edit="dp"]').click();await page.locator('[data-income-mode=total]').click();await page.locator('[name=wechatAmount]').fill('40.00');await page.locator('[name=alipayAmount]').fill('20.00');await page.locator('#save').click();await page.waitForFunction(()=>!document.querySelector('#editor').open);assert.equal(writes.length,1);await page.waitForFunction(()=>document.querySelector('.ledger-main-number')?.textContent==='¥80.00');
+   await page.locator('[data-income-edit="dp"]').click();await page.locator('[data-income-mode=total]').click();await page.locator('[name=wechatAmount]').fill('40.00');await page.locator('[name=alipayAmount]').fill('20.00');await page.locator('#save').click();await page.waitForFunction(()=>!document.querySelector('#editor').open);assert.equal(writes.length,2);await page.waitForFunction(()=>document.querySelector('.ledger-main-number')?.textContent==='¥80.00');
    await page.locator('[data-ledger-scope=all]').click();assert.equal(await page.locator('.ledger-main-number').textContent(),'¥350.00');
    await page.evaluate(()=>{const button=document.createElement('button');button.dataset.nav='dailyIncome';button.textContent='旧入口';document.body.append(button);button.click();button.remove();});await page.waitForFunction(()=>document.querySelector('[data-ledger-scope=daily]')?.getAttribute('aria-pressed')==='true');assert.equal(await page.locator('#page-title').textContent(),'营业统计');
   }
   if(width===390)await page.screenshot({path:path.join(output,`${role}-390.png`)});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${role}/${width}: overflow`);results.push({role,width,scopeSwitchLocal:true,yearToMonth:true,zeroHistory:true});await page.close();
  }
- role='assistant';reset();const crew=await browser.newPage();crew.on('pageerror',error=>errors.push(error.message));await crew.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await crew.locator('#profile .avatar').waitFor({state:'attached'});await crew.locator('.sidebar [data-nav=workspace]').evaluate(button=>button.click());assert.equal(await crew.locator('.workbench [data-nav=revenue],.workbench [data-nav=packages]').count(),0);assert.equal(await crew.locator('.ledger-scope').count(),0);await crew.close();
+ role='assistant';reset();const crew=await browser.newPage();crew.on('pageerror',error=>errors.push(error.message));await crew.goto(`http://127.0.0.1:${server.address().port}/app/lumotionflow/`);await crew.locator('#profile .avatar').waitFor({state:'attached'});await crew.locator('.sidebar [data-nav=workspace]').evaluate(button=>button.click());assert.equal(await crew.locator('.workbench [data-nav=revenue],.workbench [data-nav=packages]').count(),0);assert.equal(await crew.locator('.ledger-scope').count(),0);await crew.locator('.sidebar [data-nav=schedule]').evaluate(button=>button.click());assert.equal(await crew.locator('#calendar-income-action').isVisible(),false);await crew.close();
  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({results,crew:true,errors},null,2));
  console.log(`PASS ${results.length} role/width scope cases plus crew permissions; workspace, local scope, shared dates, year/month and income correction. ${output}`);
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

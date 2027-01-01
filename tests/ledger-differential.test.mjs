@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ledgerModel,annualLedger,ledgerHTML} from '../package/app/www/ledger.js';
 import {ledgerModel as oldModel,annualLedger as oldAnnual,ledgerHTML as oldHTML} from './fixtures/ledger-baseline-070.mjs';
-// The only intentional addition to the unfiltered page is its scope selector.
-const withoutScopeBar=html=>html.replace(/<div class="ledger-scope segmented"[^]*?<\/div>/,'');
+// Ignore the intentional scope selector and the income action moved to the calendar.
+const withoutScopeBar=html=>html.replace(/<div class="ledger-scope segmented"[^]*?<\/div>/,'').replace(/<button type="button" data-income-new>[^]*?<\/button>/g,'').replace('<div class="ledger-quick-actions"></div>','');
 
 // Frozen pre-refactor oracle protects financial semantics, including every
 // detail and month. Seeded cases make failures reproducible.
@@ -47,10 +47,10 @@ test('年度和月度页面与原版本输出一致，年页不构建隐藏明�
  const props={state,from:'2026-01-01',to:'2026-12-31',mode:'year',selectedMonth:12,metric:'profit',esc,money:n=>`¥${n/100}`,name:id=>id,manager:true};
  const actual=ledgerHTML(props);
  for(const key of Object.keys(counts))assert.equal(counts[key],input[key].length,`year HTML ${key}`);
- assert.equal(withoutScopeBar(actual),oldHTML({...props,state:{...input,user:state.user,customers:[]}}));
+ assert.equal(withoutScopeBar(actual),withoutScopeBar(oldHTML({...props,state:{...input,user:state.user,customers:[]}})));
  for(const mode of ['year','month','custom'])for(const tab of ['projects','cash'])for(const user of [{role:'admin'},{role:'photographer',memberId:'p'},{role:'assistant',memberId:'p'}]){
   const values={...props,mode,tab,state:{...input,user,customers:[]}};
-  assert.equal(withoutScopeBar(ledgerHTML(values)),oldHTML(values),`${mode}/${tab}/${user.role}`);
+  assert.equal(withoutScopeBar(ledgerHTML(values)),withoutScopeBar(oldHTML(values)),`${mode}/${tab}/${user.role}`);
  }
  // Titles and cost captions are only needed by detail rows. Summary rendering
  // must not access them merely to throw the generated rows away.

@@ -62,7 +62,7 @@ test('新建入口随页面变化，打野不依赖排班，协作人员不能�
  assert.deepEqual(createOptions('schedule',{canBook:false}).map(row=>row[0]),['income']);
  assert.deepEqual(createOptions('customers').map(row=>row[0]),['customer']);
  assert.deepEqual(createOptions('media').map(row=>row[0]),['media']);
- assert.deepEqual(createOptions('revenue').map(row=>row[0]),['income']);
+ assert.deepEqual(createOptions('revenue').map(row=>row[0]),[]);
  assert.deepEqual(createOptions('contracts').map(row=>row[0]),['photo','video']);
  assert.deepEqual(createOptions('schedule',{financial:false}),[]);
  assert.deepEqual(createOptions('settings'),[]);
