@@ -42,12 +42,12 @@ func TestWritePreflightDoesNotDecodeUnrelatedBusinessCollections(t *testing.T) {
 	}
 	// The complete business state is still required inside the write transaction.
 	// A broken collection must never be replaced with an empty partial snapshot.
-	w := preflightWrite(f.app, "PATCH", "settings", "admin", strings.NewReader(`{"studioName":"must not commit"}`), map[string]string{"If-Match": revision})
+	w := preflightWrite(f.app, "PATCH", "settings", "admin", strings.NewReader(`{"amapCity":"must not commit"}`), map[string]string{"If-Match": revision})
 	eq(t, w.Code, 500)
 	st, err := f.store.configuredToolSnapshot()
 	must(err)
 	eq(t, fmt.Sprint(st.Revision), revision)
-	if s(st.Settings, "studioName") == "must not commit" {
+	if s(st.Settings, "amapCity") == "must not commit" {
 		t.Fatal("partial preflight state overwrote business data")
 	}
 	// Upload preflight retains its original complete relationship snapshot.
@@ -82,7 +82,7 @@ func TestWritePreflightDoesNotReplaceTransactionIdentityOrRevisionCheck(t *testi
 			}
 			var member string
 			must(f.f.store.db.QueryRow("SELECT member_id FROM app_accounts WHERE username='owner'").Scan(&member))
-			reader := &preflightTransitionReader{read: strings.NewReader(`{"studioName":"must not commit"}`), before: func() {
+			reader := &preflightTransitionReader{read: strings.NewReader(`{"amapCity":"must not commit"}`), before: func() {
 				var query string
 				switch transition {
 				case "disable":
@@ -105,13 +105,17 @@ func TestWritePreflightDoesNotReplaceTransactionIdentityOrRevisionCheck(t *testi
 				want = 403
 			}
 			if transition == "revision" {
-				want = 409
+				want = 200
 			}
 			if w.Code != want {
 				t.Fatalf("HTTP %d want %d: %s", w.Code, want, w.Body.String())
 			}
 			after := f.f.snapshot()
-			eq(t, after.Settings, before.Settings)
+			if transition == "revision" {
+				eq(t, s(after.Settings, "amapCity"), "must not commit")
+			} else {
+				eq(t, after.Settings, before.Settings)
+			}
 			eq(t, after.Customers, before.Customers)
 		})
 	}

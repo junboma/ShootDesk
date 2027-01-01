@@ -399,7 +399,16 @@ func (store *Store) change(revision string, fn func(*State)) (State, error) {
 func (store *Store) changeTx(revision string, fn func(*State, *sql.Tx)) (result State, err error) {
 	return store.changeTxMode(revision, false, fn)
 }
-func (store *Store) changeTxMode(revision string, current bool, fn func(*State, *sql.Tx)) (result State, err error) {
+
+type storeChangePolicy struct {
+	current       bool // Read and mutate the current serialized state instead of requiring a form revision.
+	skipUnchanged bool // Trusted read-only staff events need not invalidate business forms.
+}
+
+func (store *Store) changeTxMode(revision string, current bool, fn func(*State, *sql.Tx)) (State, error) {
+	return store.changeTxPolicy(revision, storeChangePolicy{current: current, skipUnchanged: current}, fn)
+}
+func (store *Store) changeTxPolicy(revision string, policy storeChangePolicy, fn func(*State, *sql.Tx)) (result State, err error) {
 	store.writes.Lock()
 	defer store.writes.Unlock()
 	defer func() {
@@ -436,7 +445,7 @@ func (store *Store) changeTxMode(revision string, current bool, fn func(*State, 
 	if e != nil {
 		return result, e
 	}
-	if !current && revision != fmt.Sprint(old.Revision) {
+	if !policy.current && revision != fmt.Sprint(old.Revision) {
 		fail(409, "团队数据已更新，请刷新后重试；当前表单内容仍保留")
 	}
 	draft := copyStoredState(old)
@@ -445,7 +454,7 @@ func (store *Store) changeTxMode(revision string, current bool, fn func(*State, 
 	fn(&draft, tx)
 	// Trusted staff queue work may only enqueue a read-only result. Commit its
 	// runtime records without invalidating every open business form.
-	if current && (reflect.DeepEqual(old, draft) || jsonText(old) == jsonText(draft)) {
+	if policy.skipUnchanged && (reflect.DeepEqual(old, draft) || jsonText(old) == jsonText(draft)) {
 		if err = tx.Commit(); err != nil {
 			return
 		}

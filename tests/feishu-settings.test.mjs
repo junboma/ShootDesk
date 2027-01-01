@@ -17,5 +17,5 @@ test('关闭多维表格只提交该项开关，不覆盖任务日历或资源�
  const calls=[];let current=structuredClone(view);const button={dataset:{feishuFeature:'bitable'},getAttribute:()=> 'true',disabled:false,isConnected:true};
  const controller=createFeishuSettings({api:async(route,method,payload)=>{calls.push({route,method,payload});if(method==='POST'){current.config.bitable=false;return {revision:2};}return structuredClone(current);},getState:()=>state,active:()=>true,esc,reload:async()=>true,toast(){},openEditor(){throw Error('disabling must not open a config form');}});
  await controller.refresh();await events.click({target:{closest:()=>button}});const writes=calls.filter(call=>call.method==='POST');assert.equal(writes.length,1);
- assert.deepEqual(writes[0].payload,{action:'sync-toggle',feature:'bitable',enabled:false,expectedEnabled:true});assert.equal(current.config.tasks,true);assert.equal(current.config.calendar,true);
+ assert.deepEqual(writes[0].payload,{action:'sync-toggle',feature:'bitable',enabled:false});assert.equal(current.config.tasks,true);assert.equal(current.config.calendar,true);
 });

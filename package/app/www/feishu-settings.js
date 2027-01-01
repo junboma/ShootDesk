@@ -46,9 +46,9 @@ export function createFeishuSettings({api,getState,active,openEditor,field,input
    const c=status.config||{};
    if(!status.appReady)throw Error('请先配置飞书应用与企业标识');
    if(!(c.monthlyBudget>0)||(feature==='calendar'&&!c.calendarId)||(feature==='bitable'&&(!c.baseToken||!c.tableId))){configureSync({...c,[feature]:true},afterSave);return;}
-   confirm('开启'+features[feature].title,`仅开启${features[feature].title}。需要对应飞书权限和资源授权，并会按当前业务规划同步。${!status.enabled?'总开关当前关闭，需再开启基础协作才会实际运行。':''}`,async()=>{await api('staff','POST',{action:'sync-toggle',feature,enabled:true,expectedEnabled:before,confirm:'确认'});});return;
+   confirm('开启'+features[feature].title,`仅开启${features[feature].title}。需要对应飞书权限和资源授权，并会按当前业务规划同步。${!status.enabled?'总开关当前关闭，需再开启基础协作才会实际运行。':''}`,async()=>{await api('staff','POST',{action:'sync-toggle',feature,enabled:true,confirm:'确认'});});return;
   }
-  const result=await api('staff','POST',{action:'sync-toggle',feature,enabled:false,expectedEnabled:before});toast('已关闭'+features[feature].title+'，其他开关及配置保留');await afterSave(result.revision);
+  const result=await api('staff','POST',{action:'sync-toggle',feature,enabled:false});toast('已关闭'+features[feature].title+'，其他开关及配置保留');await afterSave(result.revision);
  }
  let waiting=false;
  document.addEventListener('click',async event=>{

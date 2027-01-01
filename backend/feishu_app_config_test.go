@@ -23,9 +23,9 @@ func TestFeishuAppConfigVersionSeparatesUnrelatedUpdates(t *testing.T) {
 		t.Fatal("unrelated settings invalidated Feishu form")
 	}
 	config := M{"appId": "cli_version", "appSecret": "private-version-secret", "tenantKey": "tenant_old"}
-	f.status(f.req("admin", "settings", "PATCH", M{"feishuAppConfig": config}, map[string]string{"If-Match": fmt.Sprint(oldGlobal)}), 409)
-	if readVersion() != initial {
-		t.Fatal("stale save changed configuration version")
+	f.status(f.req("admin", "settings", "PATCH", M{"feishuAppConfig": config}, map[string]string{"If-Match": fmt.Sprint(oldGlobal)}), 200)
+	if readVersion() == initial {
+		t.Fatal("direct administrator save did not change configuration version")
 	}
 	f.status(f.req("admin", "settings", "PATCH", M{"feishuAppConfig": config}, nil), 200)
 	saved := readVersion()

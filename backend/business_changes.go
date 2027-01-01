@@ -31,8 +31,14 @@ func (a *App) applyWebChange(request webChange) (webChangeResult, error) {
 	var notificationSkipped bool
 	var staffResult M
 	var warning string
-	result, err := a.Store.changeTx(request.revision, func(draft *State, tx *sql.Tx) {
+	// Configuration is an explicit administrator save against the latest
+	// transaction state. Background business revisions cannot block it.
+	directSettings := route == "/api/settings" && method == "PATCH" || route == "/api/staff" && method == "POST" && containsStrings([]string{"sync-config", "sync-toggle", "enable-service"}, s(payload, "action"))
+	result, err := a.Store.changeTxPolicy(request.revision, storeChangePolicy{current: directSettings}, func(draft *State, tx *sql.Tx) {
 		user := a.authorizedInTx(*draft, request.actor, tx)
+		if directSettings {
+			requireAdmin(user)
+		}
 		if route == "/api/notifications/retry" && method == "POST" {
 			retryNotification(tx, user, payload)
 			return
