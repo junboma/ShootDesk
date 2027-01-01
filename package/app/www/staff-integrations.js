@@ -12,13 +12,22 @@ export function staffIntegrationsHTML(view,state,esc,isAdmin){
 }
 
 export function staffSyncConfigHTML(c,{field,input,esc}){
- return `${feishuUsageHTML()}<p class="banner info">只用机器人卡片，可关闭下方三项。保存只校验本地配置，不等于已验证飞书端权限或资源授权。</p>
- <div class="form-grid">${field('本系统每月飞书请求保护上限（次）',input('monthlyBudget',c.monthlyBudget||0,'number','required min="0" max="100000000" step="1"'),true,'0 表示卡片不设本地上限；可选同步须填正数。卡片和可选同步共用此上限；本地计数包含部分官方豁免及失败请求。'+feishuFieldHelp('monthlyBudget'))}
- ${field('飞书待办完成状态检查间隔（分钟）',input('pollMinutes',c.pollMinutes||60,'number','required min="60" max="1440" step="1"'),true,feishuFieldHelp('pollMinutes'))}</div>
- <label class="staff-choice"><input type="checkbox" name="tasks" ${c.tasks?'checked':''}>确档后为每位已绑定执行人员创建独立飞书待办</label><p class="hint">完成一人的待办不代表整场拍摄完成。未完成任务在开拍至结束后一天内按间隔检查；已完成任务两天内最多每天复核一次。员工可发送“同步任务”核对本人前后七天关联任务。</p>
- <label class="staff-choice"><input type="checkbox" name="calendar" ${c.calendar?'checked':''}>确档后创建日程并邀请对应人员</label>
- ${field('应用可写的日历 ID · calendar_id',input('calendarId',c.calendarId||'','text','maxlength="256"'),true,feishuFieldHelp('calendarId'))}
- <label class="staff-choice"><input type="checkbox" name="bitable" ${c.bitable?'checked':''}>同步到仅管理人员可访问的多维表格</label>
- <div class="form-grid">${field('多维表格标识 · app_token',input('baseToken',c.baseToken||'','text','maxlength="128"'),false,feishuFieldHelp('baseToken'))}${field('数据表标识 · table_id',input('tableId',c.tableId||'','text','maxlength="128"'),false,feishuFieldHelp('tableId'))}</div>
- ${feishuSyncPermissionsHTML()}${field('输入“确认”保存',input('confirm','','text','required pattern="确认"'),true)}`;
+ const guide=key=>`<details class="sync-field-guide"><summary>在哪里填写 / 查看文档</summary>${feishuFieldHelp(key)}</details>`;
+ const toggle=(name,title,description)=>`<label class="sync-option"><span><strong>${title}</strong><small>${description}</small></span><input type="checkbox" name="${name}" ${c[name]?'checked':''}></label>`;
+ return `<div class="staff-sync-form"><div class="sync-intro"><strong>按需开启，让飞书配合你的工作</strong><p>只用机器人卡片时，无需开启下方三项。保存配置后，仍需确保飞书端权限和资源授权已就绪。</p></div>
+ <section class="sync-config-card"><div class="sync-card-heading"><span class="sync-card-number">01</span><div><h3>调用保护</h3><p>设置本系统的请求预算，避免意外消耗。</p></div></div>
+ ${field('每月请求保护上限 · 次',input('monthlyBudget',c.monthlyBudget??1000000,'number','required min="0" max="100000000" step="1"'),true,'默认 1,000,000 次/月，按当前企业后台额度设置，可修改。所有自建应用共用企业额度；本系统计数不等于官方余额。0 表示卡片不设本地上限。'+guide('monthlyBudget'))}
+ </section>
+ <section class="sync-config-card"><div class="sync-card-heading"><span class="sync-card-number">02</span><div><h3>个人任务</h3><p>确档后为每位已绑定工作人员创建独立待办。</p></div></div>
+ ${toggle('tasks','同步个人待办','员工可在飞书完成任务，系统按规则回读状态。')}
+ <div class="sync-card-fields">${field('完成状态检查间隔 · 分钟',input('pollMinutes',c.pollMinutes||60,'number','required min="60" max="1440" step="1"'),true,'默认每 60 分钟检查一次，不是每分钟调用 60 次。'+guide('pollMinutes'))}</div>
+ <details class="sync-field-guide"><summary>任务完成与回填规则</summary><p>完成一人的待办不代表整场拍摄完成。未完成任务在开拍至结束后一天内按间隔检查；已完成任务两天内最多每天复核一次。员工可发送“同步任务”核对本人前后七天关联任务。</p></details></section>
+ <section class="sync-config-card"><div class="sync-card-heading"><span class="sync-card-number">03</span><div><h3>日历同步</h3><p>创建拍摄日程，并邀请对应工作人员。</p></div></div>
+ ${toggle('calendar','同步日程邀请','提醒和邀请接受状态由员工的飞书客户端决定。')}
+ <div class="sync-card-fields">${field('应用可写日历 · calendar_id',input('calendarId',c.calendarId||'','text','maxlength="256"'),true,guide('calendarId'))}</div></section>
+ <section class="sync-config-card"><div class="sync-card-heading"><span class="sync-card-number">04</span><div><h3>多维表格</h3><p>把安排同步到管理看板，便于集中查看。</p></div></div>
+ ${toggle('bitable','同步管理看板','直接通过 API 更新记录，不使用表格自动化流程额度；目标表格仅供管理人员访问。')}
+ <div class="sync-card-fields form-grid">${field('多维表格 · app_token',input('baseToken',c.baseToken||'','text','maxlength="128"'),false,guide('baseToken'))}${field('数据表 · table_id',input('tableId',c.tableId||'','text','maxlength="128"'),false,guide('tableId'))}</div></section>
+ <div class="sync-reference">${feishuUsageHTML()}${feishuSyncPermissionsHTML()}</div>
+ <section class="sync-save-confirm">${field('输入“确认”保存',input('confirm','','text','required pattern="确认"'),true)}</section></div>`;
 }

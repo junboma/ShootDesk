@@ -23,6 +23,12 @@ func readStaffExternalConfig(db staffDBReader) staffExternalConfig {
 	cfg := staffExternalConfig{PollMinutes: 60}
 	var raw string
 	err := db.QueryRow("SELECT value FROM app_integration_secrets WHERE name='staff_external'").Scan(&raw)
+	if err == sql.ErrNoRows {
+		// User-confirmed tenant entitlement; existing saved budgets, including
+		// an explicit zero, are never overwritten by this new-install default.
+		cfg.MonthlyBudget = 1_000_000
+		return cfg
+	}
 	if err != sql.ErrNoRows {
 		must(err)
 		must(json.Unmarshal([]byte(raw), &cfg))

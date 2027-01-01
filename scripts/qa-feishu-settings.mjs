@@ -58,10 +58,12 @@ try{
   await page.locator('#editor [data-close]').last().click();
   await page.locator('[data-feishu-controls="config"]:enabled').click();
   await page.locator('#dialog-title').filter({hasText:'飞书同步设置与调用保护'}).waitFor();
+  if(width===390||width===1280)await page.screenshot({path:path.join(output,'sync-config-'+width+'.png')});
   await page.locator('#editor .feishu-usage>summary').click();
   for(const name of ['monthlyBudget','pollMinutes','calendarId','baseToken','tableId'])assert.ok(await page.locator(`#editor label.field:has([name="${name}"]) .feishu-doc-link`).count()>0,'missing help '+name);
   await page.locator('#editor summary').filter({hasText:'待办、日历、表格各需要哪些权限'}).click();
   if(width===390){
+   await page.locator('#editor label.field:has([name="calendarId"]) .sync-field-guide>summary').click();
    const link=page.locator('#editor label.field:has([name="calendarId"]) a').filter({hasText:'获取应用主日历 ID'});
    const href=await link.getAttribute('href'),before=writes.length;
    const [popup]=await Promise.all([page.waitForEvent('popup'),link.click()]);await popup.waitForLoadState();assert.equal(popup.url(),href);await popup.close();assert.equal(writes.length,before);assert.equal(await page.locator('#editor').evaluate(node=>node.open),true);

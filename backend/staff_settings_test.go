@@ -50,6 +50,7 @@ func TestStaffFeatureTogglePreservesOtherSettingsAndRemoteRows(t *testing.T) {
 
 func TestStaffFeatureToggleCannotEnableWithoutResourcesOrBudget(t *testing.T) {
 	f := staffFixture(t)
+	externalSettings(t, f, M{"monthlyBudget": 0})
 	f.status(f.req("admin", "staff", "POST", M{"action": "sync-toggle", "feature": "tasks", "enabled": true, "confirm": "确认"}, nil), 400)
 	eq(t, readStaffExternalConfig(f.store.db).Tasks, false)
 	externalSettings(t, f, M{"monthlyBudget": 1000, "calendarId": "", "baseToken": "", "tableId": ""})
