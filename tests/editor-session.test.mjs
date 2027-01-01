@@ -3,6 +3,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {editorFixture} from './editor-fixture.mjs';
 const event=()=>({preventDefault(){},target:{}});
+test('持续设置窗口成功保存保留原表单，刷新基线后允许再次保存',async()=>{
+ const f=editorFixture();let calls=0;
+ f.editor.open('同步设置','draft',async()=>{calls++;f.setState({revision:calls+1,settings:{},customers:[]});},'',false,{stayOpen:true});
+ const owner=f.editor.token();await f.editor.submit(event());
+ assert.equal(f.dialog.open,true);assert.equal(f.editor.token(),owner);assert.equal(f.editor.baseline().revision,2);
+ assert.deepEqual(f.order,['reload']);await f.editor.submit(event());assert.equal(calls,2);assert.equal(f.editor.baseline().revision,3);
+});
+test('持续设置窗口保存失败保留草稿，迟到刷新不影响新窗口',async()=>{
+ const f=editorFixture();f.editor.open('设置','draft',async()=>{throw Error('保存失败');},'',false,{stayOpen:true});
+ await f.editor.submit(event());assert.equal(f.dialog.open,true);assert.equal(f.nodes.get('#form-error').textContent,'保存失败');
+ let finish;const late=editorFixture(undefined,{reload:()=>new Promise(resolve=>finish=resolve)});
+ late.editor.open('旧设置','',async()=>{},'',false,{stayOpen:true});const pending=late.editor.submit(event());await Promise.resolve();
+ late.editor.open('新草稿','new',async()=>{});const owner=late.editor.token();finish(true);await pending;
+ assert.equal(late.editor.token(),owner);assert.equal(late.dialog.open,true);
+});
 test('只读窗口不复制编辑基线，编辑窗口拥有独立草稿',()=>{
  const state={revision:1,settings:{value:'before'},nonCloneable:()=>{}};
  const f=editorFixture(state);assert.doesNotThrow(()=>f.editor.open('详情','',null,'',true));assert.equal(f.editor.baseline(),null);

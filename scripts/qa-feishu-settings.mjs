@@ -59,6 +59,12 @@ try{
   await page.locator('[data-feishu-controls="config"]:enabled').click();
   await page.locator('#dialog-title').filter({hasText:'飞书同步设置与调用保护'}).waitFor();
   if(width===390||width===1280)await page.screenshot({path:path.join(output,'sync-config-'+width+'.png')});
+  if(width===390){
+   await page.locator('#editor [name=monthlyBudget]').fill('900000');const prior=writes.length;
+   await page.locator('#save').click();await page.waitForFunction(()=>!document.querySelector('#save').disabled);
+   assert.equal(writes.length,prior+1);assert.equal(await page.locator('#editor').evaluate(el=>el.open),true);
+   assert.equal(await page.locator('#editor [name=monthlyBudget]').inputValue(),'900000');
+  }
   await page.locator('#editor .feishu-usage>summary').click();
   for(const name of ['monthlyBudget','pollMinutes','calendarId','baseToken','tableId'])assert.ok(await page.locator(`#editor label.field:has([name="${name}"]) .feishu-doc-link`).count()>0,'missing help '+name);
   await page.locator('#editor summary').filter({hasText:'待办、日历、表格各需要哪些权限'}).click();

@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"encoding/json"
 	"net/url"
 	"sort"
 	"strconv"
@@ -121,14 +122,22 @@ func (a *App) staffView(st State, u User, q url.Values) M {
 		var total int
 		must(a.Store.db.QueryRow("SELECT count(*) FROM app_staff_jobs WHERE (?='' OR status=?)", jobStatus, jobStatus).Scan(&total))
 		jobOffset = min(jobOffset, total)
-		rows, e := a.Store.db.Query("SELECT id,member_id,status,attempts,error,updated_at FROM app_staff_jobs WHERE (?='' OR status=?) ORDER BY updated_at DESC,id LIMIT 50 OFFSET ?", jobStatus, jobStatus, jobOffset)
+		rows, e := a.Store.db.Query("SELECT id,member_id,status,attempts,error,updated_at,body FROM app_staff_jobs WHERE (?='' OR status=?) ORDER BY updated_at DESC,id LIMIT 50 OFFSET ?", jobStatus, jobStatus, jobOffset)
 		must(e)
 		for rows.Next() {
-			var id, member, status, message string
+			var id, member, status, message, body string
 			var attempts int
 			var updated int64
-			must(rows.Scan(&id, &member, &status, &attempts, &message, &updated))
-			jobs = append(jobs, M{"id": id, "memberId": member, "status": status, "attempts": attempts, "error": message, "updatedAt": updated})
+			must(rows.Scan(&id, &member, &status, &attempts, &message, &updated, &body))
+			// Project only the display title; card actions and signatures stay server-side.
+			var card struct {
+				Header struct{ Title struct{ Content string } }
+			}
+			title := "协作通知"
+			if json.Unmarshal([]byte(body), &card) == nil && card.Header.Title.Content != "" {
+				title = card.Header.Title.Content
+			}
+			jobs = append(jobs, M{"id": id, "memberId": member, "title": title, "status": status, "attempts": attempts, "error": message, "updatedAt": updated})
 		}
 		must(rows.Err())
 		rows.Close()

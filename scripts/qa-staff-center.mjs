@@ -19,7 +19,7 @@ const server=http.createServer((req,res)=>{
    let body='';req.on('data',chunk=>body+=chunk);req.on('end',()=>{identity=JSON.parse(body).username==='new-account'?'b':'a';res.end('{}');});return;
   }
   const who=identity;requests.push({route,who});
-  const data=route==='/api/state'?(who?snapshot(who):{error:'请登录'}):route==='/api/revenue'?{rows:[{name:who==='a'?'旧账号营业统计':'新账号营业统计',netCents:100,costCents:0}]}:route==='/api/revision'?{revision:who==='a'?1:2}:route==='/api/gallery-roots'?{paths:[],local:true}:route==='/api/staff'?{enabled:false,bindings:[],tasks:[],jobs:[],audit:[],requests:[],total:0}:route==='/api/notifications/jobs'?{jobs:[],total:0,offset:0,nextOffset:-1,status:new URL(req.url,'http://localhost').searchParams.get('status')||''}:{};
+  const data=route==='/api/state'?(who?snapshot(who):{error:'请登录'}):route==='/api/revenue'?{rows:[{name:who==='a'?'旧账号营业统计':'新账号营业统计',netCents:100,costCents:0}]}:route==='/api/revision'?{revision:who==='a'?1:2}:route==='/api/gallery-roots'?{paths:[],local:true}:route==='/api/staff'?{enabled:false,bindings:[],tasks:[],jobs:[{id:'j1',memberId:who,title:'拍摄档期 · 等待接单',status:'sent',attempts:1,updatedAt:1798760000},{id:'j2',memberId:who,title:'预约申请',status:'failed',attempts:3,error:'权限不足，请核对应用权限',updatedAt:1798760100}],jobTotal:2,audit:[],requests:[],total:0}:route==='/api/notifications/jobs'?{jobs:[],total:0,offset:0,nextOffset:-1,status:new URL(req.url,'http://localhost').searchParams.get('status')||''}:{};
   const rule=rules.find(rule=>!rule.used&&rule.route===route&&rule.who===who);
   if(rule){rule.used=true;rule.release=()=>{res.setHeader('X-QA-Held',rule.id);res.statusCode=rule.status;if(rule.html){res.setHeader('Content-Type','text/html; charset=utf-8');res.end('<html>NAS login</html>');}else res.end(JSON.stringify(rule.status===200?data:{error:`旧请求错误 ${rule.status}`}));};rule.ready();return;}
   if(route==='/api/state'&&!who)res.statusCode=401;
@@ -53,7 +53,12 @@ try{
  assert.equal(await page.locator('.staff-hub-status').count(),1);assert.equal(await page.locator('.staff-hub-columns>.staff-hub-panel').count(),2);
  assert.ok(await page.locator('.staff-hub').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
  await page.screenshot({path:path.join(output,`staff-center-${width}.png`)});
- await page.locator('.staff-hub-fold').first().locator('summary').click();assert.equal(await page.locator('[data-staff="job-filter"]').first().isVisible(),true);
+ assert.equal(await page.locator('[data-staff="job-filter"]').first().isVisible(),false);
+ await page.locator('[data-staff-tab="people"]').click();assert.equal(await page.locator('[data-staff="invite-code"]').count(),1);assert.equal(await page.locator('[data-staff="invite-code"]').isVisible(),true);assert.equal(await page.locator('.staff-hub-work').isVisible(),false);
+ await page.locator('[data-staff-tab="records"]').click();assert.equal(await page.locator('[data-staff="job-filter"]').count(),6);assert.equal(await page.locator('.staff-delivery-row').count(),2);assert.match(await page.locator('.staff-delivery-row').first().innerText(),/等待接单[\s\S]*已尝试 1 次/);assert.equal(await page.locator('[data-staff="retry-job"]').isVisible(),true);
+ await page.locator('[data-staff="job-filter"][data-status="failed"]').click();await page.locator('[data-staff="job-filter"][data-status="failed"][aria-pressed="true"]').waitFor();assert.equal(await page.locator('.staff-delivery-row').first().isVisible(),true);
+ assert.equal(await page.locator('[data-staff="service"],[data-staff="sync-config"]').count(),0);
+ assert.ok(await page.locator('.staff-hub').evaluate(el=>el.scrollWidth<=el.clientWidth+1));await page.screenshot({path:path.join(output,`staff-records-${width}.png`)});
  await page.close();
  }
  assert.deepEqual(errors,[]);console.log('PASS collaboration center desktop/tablet/mobile layout and notification disclosure: '+output);

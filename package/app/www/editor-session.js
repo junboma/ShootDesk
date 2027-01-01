@@ -7,9 +7,9 @@ export function createEditorSession({dialog,form,getState,reload,toast,getBusy,s
   const draftGuard=guard || createDraftGuard({dialog,form,getBusy});
   let current=null, generation=0, submitting=null;
   function dispose(){const previous=current;current=null;previous?.cleanups.forEach(cleanup=>cleanup());}
-  function open(title,html,save,extra='',readOnly=false){
+  function open(title,html,save,extra='',readOnly=false,options={}){
     dispose();
-    const session={generation:++generation,save,continuation:null,warning:'',baseline:save&&!readOnly?structuredClone(getState()):null,cleanups:[]};
+    const session={generation:++generation,save,stayOpen:!!options.stayOpen,continuation:null,warning:'',baseline:save&&!readOnly?structuredClone(getState()):null,cleanups:[]};
     current=session;
     dialog.classList.remove('booking-simple','booking-create','booking-grouped');
     $('#dialog-title').textContent=title;$('#dialog-body').innerHTML=html;$('#dialog-extra').innerHTML=extra;
@@ -28,6 +28,16 @@ export function createEditorSession({dialog,form,getState,reload,toast,getBusy,s
     try{
       const resume=await save();
       if(!isCurrent(session))return;
+      if(session.stayOpen){
+        const refreshed=await reload();
+        if(!isCurrent(session))return;
+        if(typeof resume==='function')await resume();
+        if(!isCurrent(session))return;
+        if(refreshed){session.baseline=structuredClone(getState());draftGuard.begin(true);}
+        toast(refreshed?'已保存': '已保存，刷新失败，请稍后重试');
+        if(session.warning)toast(session.warning);
+        return;
+      }
       dialog.close();toast('已保存');
       const refreshed=await reload();
       if(generation!==session.generation)return;
