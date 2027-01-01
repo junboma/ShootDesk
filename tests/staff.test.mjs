@@ -15,7 +15,7 @@ function harness(t,role='coordinator'){
  return {center,click,calls,editors,state};
 }
 test('协作中心显示正式状态、申请与任务，转义文本并按角色显示管理动作',async t=>{
- const h=harness(t);await h.center.center();const html=h.editors.at(-1)[1];assert.match(html,/正式协作：已启用/);assert.match(html,/确认预约/);assert.match(html,/客户指定人员/);assert.match(html,/&lt;客户拍摄>/);assert.doesNotMatch(html,/<客户拍摄>|<script>/);
+ const h=harness(t);await h.center.center();const html=h.editors.at(-1)[1];assert.match(html,/协作服务<strong>已开启/);assert.match(html,/确认预约/);assert.match(html,/客户指定人员/);assert.match(html,/&lt;客户拍摄>/);assert.doesNotMatch(html,/<客户拍摄>|<script>/);
 });
 test('网页预约申请先保存草稿，稳定提交编号不因重复保存改变',async t=>{
  const h=harness(t);await h.center.center();await h.click('new');const save=h.editors.at(-1)[2];const data=new FormData();for(const [key,value] of Object.entries({title:'测试',photographerId:'me',start:'2026-12-31T09:00',end:'2026-12-31T10:00',responsibleId:'me',approverId:'me'}))data.set(key,value);
